@@ -275,7 +275,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
     FOC_control(g_elec_angle, g_uq_out);
   }
 
-  else if (htim->Instance == TIM2) // 8KHz
+  else if (htim->Instance == TIM2) // 1KHz
   {
     if (current_mode == VELOCITY)
     {

@@ -45,8 +45,9 @@
 extern uint8_t rx_data;
 volatile float usart_data = 0.0;  // 从串口获取的数据
 volatile float g_velocity = 0.0f; // 速度观测值（度/s），调试用
-uint8_t current_mode = VELOCITY;
+uint8_t current_mode = POSITION;
 float test_velocity = 0;
+float time_us = 0.0f;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -95,9 +96,19 @@ int main(void)
   HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_3);
   encoder_zeroing();
 
-  HAL_TIM_Base_Start_IT(&htim3); // 启动定时器中断
-  HAL_TIM_Base_Start_IT(&htim2);
-  HAL_UART_Receive_IT(&huart2, &rx_data, 1); // 启动串口接收中断
+  HAL_TIM_Base_Start_IT(&htim1); // 启动定时器中断
+  // HAL_TIM_Base_Start_IT(&htim2);
+  // HAL_UART_Receive_IT(&huart2, &rx_data, 1); // 启动串口接收中断
+
+  //  uint32_t start = DWT->CYCCNT;
+
+  //  FOC_control(0, 0);
+
+  //  uint32_t end = DWT->CYCCNT;
+
+  //  uint32_t cycles = end - start;
+
+  //  time_us = (float)cycles / 72.0f;
   /* USER CODE END 2 */
 
   /* Infinite loop */
