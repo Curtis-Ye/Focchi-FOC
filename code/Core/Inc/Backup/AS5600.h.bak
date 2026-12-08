@@ -53,6 +53,8 @@ extern volatile float g_current_angle;
 extern volatile float g_last_angle;
 extern volatile uint32_t g_angle_updates;
 extern volatile uint32_t g_angle_errors;
+extern volatile uint8_t angle_data[2];
+extern volatile uint8_t angle_update;
 
 uint16_t AS5600_ReadRawAngle(void);
 float AS5600_ReadAngle(void);

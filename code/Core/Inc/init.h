@@ -9,7 +9,9 @@
 #include "gpio.h"
 #include "PID.h"
 #include "control.h"
-
+#include "usb_device.h"
+#include "dma.h"
+#include "adc.h"
 void Sys_init(void);
 
 #endif

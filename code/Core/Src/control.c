@@ -39,6 +39,7 @@ float pid_error = 0.0f;             /* 归一化后的角度误差，调试用 *
 float pid_output = 0.0f;            /* PID 输出（float），调试用 */
 volatile float delta_angle = 0.0f;  /* 窗口内累计角度差（度/VEL_DIV 周期），调试用 */
 int16_t g_uq_out = 0;               /* 最终送给 FOC 的 Uq，调试用 */
+float test_velocity = 0;            /* 调试速度 */
 
 /* Uq 输出方向符号：1 或 -1，调试器可实时改。
    当前力矩方向与编码器速度符号不匹配，速度环是正反馈：
@@ -116,18 +117,22 @@ float get_velocity(void)
         return 0.0f;
     }
 
-    float d = g_current_angle - g_last_angle;
-    if (d > 180.0f)
-        d -= 360.0f;
-    else if (d <= -180.0f)
-        d += 360.0f;
+    if (angle_update == 1)
+    {
+        float d = g_current_angle - g_last_angle;
+        if (d > 180.0f)
+            d -= 360.0f;
+        else if (d <= -180.0f)
+            d += 360.0f;
 
-    g_last_angle = g_current_angle;
-    delta_angle = d;
+        g_last_angle = g_current_angle;
+        delta_angle = d;
 
-    float v_raw = d / VEL_SAMPLE_DT; /* 度 / 0.001s = 度/s */
+        float v_raw = d / VEL_SAMPLE_DT; /* 度 / 0.001s = 度/s */
+        vel_filt = low_pass_filter(3, 10, v_raw);
+        angle_update = 0;
+    }
 
-    vel_filt = low_pass_filter(3, 10, v_raw);
     return vel_filt;
 }
 

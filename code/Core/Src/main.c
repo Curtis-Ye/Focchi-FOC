@@ -21,7 +21,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "Vofa.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -46,7 +46,7 @@ extern uint8_t rx_data;
 volatile float usart_data = 0.0;  // 从串口获取的数据
 volatile float g_velocity = 0.0f; // 速度观测值（度/s），调试用
 uint8_t current_mode = POSITION;
-float test_velocity = 0;
+
 float time_us = 0.0f;
 /* USER CODE END PV */
 
@@ -86,6 +86,10 @@ int main(void)
 
   /* USER CODE BEGIN SysInit */
   Sys_init();
+  /* DWT 周期计数器：给 I2C 回调里的测速当时间戳（72 MHz，不连调试器也能跑） */
+  CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+  DWT->CYCCNT = 0U;
+  DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
   /* USER CODE END SysInit */
 
   /* Initialize all configured peripherals */
@@ -94,31 +98,29 @@ int main(void)
   HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1);
   HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_2);
   HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_3);
+	
   encoder_zeroing();
 
   HAL_TIM_Base_Start_IT(&htim1); // 启动定时器中断
-  // HAL_TIM_Base_Start_IT(&htim2);
-  // HAL_UART_Receive_IT(&huart2, &rx_data, 1); // 启动串口接收中断
+  HAL_TIM_Base_Start_IT(&htim2);
+  HAL_UART_Receive_IT(&huart2, &rx_data, 1); // 启动串口接收中断
 
-  //  uint32_t start = DWT->CYCCNT;
-
-  //  FOC_control(0, 0);
-
-  //  uint32_t end = DWT->CYCCNT;
-
-  //  uint32_t cycles = end - start;
-
-  //  time_us = (float)cycles / 72.0f;
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+    Vofa_Send_Task();    /* 采样，内部已限速到 5 ms */
+    Vofa_Data_Process(); /* 组帧发送，非阻塞，USB 忙就丢帧 */
+
+    if (I2C1_ERR)
+    {
+      AS5600_I2C_Recover();
+    }
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    encoder_task();
   }
   /* USER CODE END 3 */
 }

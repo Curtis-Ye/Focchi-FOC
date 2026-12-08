@@ -1,0 +1,22 @@
+#ifndef __VOFA_H
+#define __VOFA_H
+
+#include "stdint.h"
+#include "string.h"
+#include "usbd_cdc_if.h"
+
+#define data_num 5
+#define data_len (data_num * 4 + 4)
+
+typedef struct
+{
+    float Send_Data_Array[data_num];
+    uint8_t Byte_Data_Array[data_len];
+} VofaSend_Typedef;
+
+extern VofaSend_Typedef VofaSend;
+
+void Vofa_Send_Task(void);
+void Vofa_Data_Process(void);
+
+#endif
