@@ -108,17 +108,20 @@ float get_velocity(void)
 {
     static float vel_filt = 0.0f;
     static uint8_t vel_inited = 0;
+    static uint32_t last = 0;
+    uint32_t now = 0;
 
     if (!vel_inited)
     {
         vel_inited = 1;
         g_last_angle = g_current_angle;
         delta_angle = 0.0f;
-        return 0.0f;
+        now = DWT->CYCCNT;
     }
 
-    if (angle_update == 1)
+    else
     {
+        now = DWT->CYCCNT;
         float d = g_current_angle - g_last_angle;
         if (d > 180.0f)
             d -= 360.0f;
@@ -127,12 +130,13 @@ float get_velocity(void)
 
         g_last_angle = g_current_angle;
         delta_angle = d;
+        float dt = (now - last) / 72000000.0f;
 
-        float v_raw = d / VEL_SAMPLE_DT; /* 度 / 0.001s = 度/s */
+        float v_raw = d / dt; /* 度/s */
         vel_filt = low_pass_filter(3, 10, v_raw);
-        angle_update = 0;
     }
 
+    last = now;
     return vel_filt;
 }
 
@@ -153,9 +157,9 @@ void velocity_control_init(void)
              /*integral_limit*/ 20000.0f);
 }
 
-void velocity_control(float target_velocity, float current_velocity)
+void velocity_control(float target_velocity)
 {
-
+    float current_velocity = get_velocity();
     pid_error = target_velocity - current_velocity;
     pid_output = PID_calculate_error(&vel_pid, pid_error);
 

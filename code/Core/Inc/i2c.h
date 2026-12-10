@@ -37,7 +37,7 @@ extern I2C_HandleTypeDef hi2c1;
 extern I2C_HandleTypeDef hi2c2;
 
 /* USER CODE BEGIN Private defines */
-#define ENC_VEL_TAU_S 0.002f /* 速度低通时间常数 2 ms */
+#define ENC_VEL_TAU_S 0.004f /* 速度低通时间常数 2 ms */
 /* USER CODE END Private defines */
 
 void MX_I2C1_Init(void);

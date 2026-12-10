@@ -22,5 +22,5 @@ void position_control_init(void); /* 上电调用一次 */
 void position_control(float target_angle);
 float get_velocity(void); /* 速度 度/s；每 VEL_DIV 周期更新一次，返回低通后的值 */
 void velocity_control_init(void);
-void velocity_control(float target_velocity, float current_velocity); /* 速度反馈由调用方每周期测一次后传入 */
+void velocity_control(float target_velocity); /* 速度反馈由调用方每周期测一次后传入 */
 #endif

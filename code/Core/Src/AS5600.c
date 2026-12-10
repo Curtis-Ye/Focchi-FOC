@@ -8,12 +8,7 @@ extern I2C_HandleTypeDef hi2c1;
 volatile HAL_StatusTypeDef AS5600_LastStatus = HAL_OK;
 /* hi2c1.ErrorCode —— 注意：阻塞式 API 永远不会在这里出现 BERR/ARLO/OVR！ */
 volatile uint32_t AS5600_LastError = 0;
-/* ★ 原始寄存器快照。HAL 的轮询路径根本不检查 BERR/ARLO/OVR，
-   所以想知道总线到底出了什么事，必须直接看 SR1/SR2。
-   注意 SR1/SR2 都是 16 位寄存器，BERR/ARLO/AF/OVR 在 bit8~bit11，
-   用 uint8_t 存会把它们全截掉！
-     SR1: bit8=BERR 总线错误  bit9=ARLO 仲裁丢失  bit10=AF 无应答  bit11=OVR 溢出
-     SR2: bit1=BUSY  总线忙  */
+
 volatile uint16_t AS5600_LastSR1 = 0;
 volatile uint16_t AS5600_LastSR2 = 0;
 

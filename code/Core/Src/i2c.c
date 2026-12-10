@@ -195,9 +195,6 @@ void HAL_I2C_MspDeInit(I2C_HandleTypeDef *i2cHandle)
 void HAL_I2C_MemRxCpltCallback(I2C_HandleTypeDef *hi2c) /* I2C采样完成中断处理函数 */
 {
   float current_angle = 0;
-  static float last_angle = 0;
-  static uint8_t s_started = 0;
-  static uint32_t last = 0;
 
   if (hi2c->Instance != I2C1)
     return;
@@ -207,40 +204,6 @@ void HAL_I2C_MemRxCpltCallback(I2C_HandleTypeDef *hi2c) /* I2C采样完成中断
     current_angle = (float)encoder_raw * 0.087890625f;
 
     g_current_angle = current_angle; // 送入FOC计算
-
-    uint32_t now = DWT->CYCCNT;
-
-    if (s_started)
-    {
-      float d = current_angle - last_angle;
-      if (d > 180.0f)
-        d -= 360.0f; /* 0/360 环绕 */
-      if (d < -180.0f)
-        d += 360.0f;
-
-      float dt = (now - last) / 72000000.0f;
-
-      if (dt > 1e-6f)
-      {
-        float v_raw = d / dt;                    /* °/s，分母是实测间隔 */
-        float alpha = dt / (ENC_VEL_TAU_S + dt); /* α 跟着 dt 走，换频率不用重算 */
-        s_vel += alpha * (v_raw - s_vel);
-
-        delta_angle = d; /* 调试用，看量化噪声 */
-        g_velocity = s_vel;
-      }
-    }
-
-    else
-    {
-      s_started = 1; // 设置时间基准
-    }
-
-    last_angle = current_angle;
-    last = now;
-
-    if (current_mode == SPEED)
-      velocity_control(test_velocity, g_velocity);
   }
 }
 
@@ -253,4 +216,5 @@ void HAL_I2C_ErrorCallback(I2C_HandleTypeDef *hi2c) /* I2C总线报错中断处�
       I2C1_ERR = true;
   }
 }
+
 /* USER CODE END 1 */
