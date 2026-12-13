@@ -55,7 +55,9 @@ static unsigned char systick_counter = 0;
 /* USER CODE END 0 */
 
 /* External variables --------------------------------------------------------*/
+extern PCD_HandleTypeDef hpcd_USB_FS;
 extern DMA_HandleTypeDef hdma_adc1;
+extern CAN_HandleTypeDef hcan;
 extern I2C_HandleTypeDef hi2c1;
 extern TIM_HandleTypeDef htim1;
 extern TIM_HandleTypeDef htim2;
@@ -223,6 +225,20 @@ void DMA1_Channel1_IRQHandler(void)
 }
 
 /**
+ * @brief This function handles USB low priority or CAN RX0 interrupts.
+ */
+void USB_LP_CAN1_RX0_IRQHandler(void)
+{
+  /* USER CODE BEGIN USB_LP_CAN1_RX0_IRQn 0 */
+
+  /* USER CODE END USB_LP_CAN1_RX0_IRQn 0 */
+  HAL_PCD_IRQHandler(&hpcd_USB_FS);
+  /* USER CODE BEGIN USB_LP_CAN1_RX0_IRQn 1 */
+
+  /* USER CODE END USB_LP_CAN1_RX0_IRQn 1 */
+}
+
+/**
  * @brief This function handles TIM1 update interrupt.
  */
 void TIM1_UP_IRQHandler(void)
@@ -322,12 +338,22 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
       }
     }
 
+    static uint8_t vel_div = 0;
+    vel_div++;
+
+    if (vel_div >= 20) // 速度环 1KHz
+    {
+      vel_div = 0;
+      if (current_mode == SPEED)
+        velocity_control(test_velocity);
+    }
+
     g_elec_angle = (g_current_angle - g_machine_angle_offset) * (float)POLE_PAIRS;
     while (g_elec_angle >= 360.0f)
       g_elec_angle -= 360.0f;
     while (g_elec_angle < 0.0f)
       g_elec_angle += 360.0f;
-    FOC_control(g_elec_angle, g_uq_out);
+    FOC_control(g_elec_angle, g_uq_out); // FOC 20KHZ
   }
 
   else if (htim->Instance == TIM2) // 定时器2中断中调用I2C1中断读取

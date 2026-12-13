@@ -159,8 +159,8 @@ void velocity_control_init(void)
 
 void velocity_control(float target_velocity)
 {
-    float current_velocity = get_velocity();
-    pid_error = target_velocity - current_velocity;
+    g_velocity = get_velocity();
+    pid_error = target_velocity - g_velocity;
     pid_output = PID_calculate_error(&vel_pid, pid_error);
 
     /* pid_output 是 PID 原始输出，uq_out 是乘了方向符号后的实际输出，

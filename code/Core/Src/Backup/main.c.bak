@@ -21,7 +21,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "Vofa.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -98,11 +98,12 @@ int main(void)
   HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1);
   HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_2);
   HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_3);
+
   encoder_zeroing();
 
   HAL_TIM_Base_Start_IT(&htim1); // 启动定时器中断
   HAL_TIM_Base_Start_IT(&htim2);
-  // HAL_UART_Receive_IT(&huart2, &rx_data, 1); // 启动串口接收中断
+  HAL_UART_Receive_IT(&huart2, &rx_data, 1); // 启动串口接收中断
 
   /* USER CODE END 2 */
 
@@ -110,6 +111,9 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+    Vofa_Send_Task();    /* 采样，内部已限速到 5 ms */
+    Vofa_Data_Process(); /* 组帧发送，非阻塞，USB 忙就丢帧 */
+
     if (I2C1_ERR)
     {
       AS5600_I2C_Recover();
