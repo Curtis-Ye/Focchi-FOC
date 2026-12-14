@@ -8,12 +8,7 @@ extern I2C_HandleTypeDef hi2c1;
 volatile HAL_StatusTypeDef AS5600_LastStatus = HAL_OK;
 /* hi2c1.ErrorCode —— 注意：阻塞式 API 永远不会在这里出现 BERR/ARLO/OVR！ */
 volatile uint32_t AS5600_LastError = 0;
-/* ★ 原始寄存器快照。HAL 的轮询路径根本不检查 BERR/ARLO/OVR，
-   所以想知道总线到底出了什么事，必须直接看 SR1/SR2。
-   注意 SR1/SR2 都是 16 位寄存器，BERR/ARLO/AF/OVR 在 bit8~bit11，
-   用 uint8_t 存会把它们全截掉！
-     SR1: bit8=BERR 总线错误  bit9=ARLO 仲裁丢失  bit10=AF 无应答  bit11=OVR 溢出
-     SR2: bit1=BUSY  总线忙  */
+
 volatile uint16_t AS5600_LastSR1 = 0;
 volatile uint16_t AS5600_LastSR2 = 0;
 
@@ -33,6 +28,8 @@ volatile uint32_t g_angle_errors = 0;      /* I2C 失败次数 */
 volatile float g_machine_angle_offset = 0; /* 机械角度偏移值 */
 volatile float g_current_angle = 0.0f;     /* AS5600 读到的机械角，0 ~ 360 */
 volatile float g_last_angle = 0.0f;        /* 上次测速窗口起点的机械角 */
+volatile uint8_t angle_data[2];            /*编码器读取原始角度数据数组*/
+volatile uint8_t angle_update = 0;         /* 角度更新标志 */
 
 /* 单次传输超时。原来用 100ms —— 一次总线卡死就要瞎掉 100ms（=200 个控制周期）。
    注意：开头等待 BUSY 标志清 0 的那一步用的是 HAL 内部的固定 25ms，不受这个参数影响。 */
@@ -96,6 +93,7 @@ void AS5600_I2C_Recover(void)
     i2c_bus_unlock();
     MX_I2C1_Init(); /* 重新初始化，引脚交还 I2C */
     AS5600_RecoverCount++;
+    I2C1_ERR = false;
 }
 
 /* ==================== 主接口 ==================== */

@@ -1135,7 +1135,7 @@ void FOC_control(float current_angle, int16_t Uq)
     electricangle = park_inverse(Angle, Uq, 0);
     threephase = clark_inverse(electricangle.U_alpha, electricangle.U_beta);
 
-    duty.dutyA = (((int32_t)threephase.Ua + 32768) * ARR) >> 16;
+    duty.dutyA = (((int32_t)threephase.Ua + 32768) * ARR) >> 16; // 加32768的含义是平移电压，避免出现负值
     duty.dutyB = (((int32_t)threephase.Ub + 32768) * ARR) >> 16;
     duty.dutyC = (((int32_t)threephase.Uc + 32768) * ARR) >> 16;
 

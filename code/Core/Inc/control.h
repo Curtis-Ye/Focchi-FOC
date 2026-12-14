@@ -16,10 +16,11 @@ extern int16_t g_uq_out;                  /* 送给 FOC 的 Uq */
 extern volatile float delta_angle;        /* 累计角度差（度/VEL_DIV 周期），调试用 */
 extern volatile uint8_t velocity_updated; /* 新速度反馈待取走：get_velocity 置 1，velocity_control 清零 */
 extern volatile int8_t uq_sign;           /* Uq 方向符号：1 / -1，调试器可实时改 */
+extern float test_velocity;
 
 void position_control_init(void); /* 上电调用一次 */
 void position_control(float target_angle);
 float get_velocity(void); /* 速度 度/s；每 VEL_DIV 周期更新一次，返回低通后的值 */
 void velocity_control_init(void);
-void velocity_control(float target_velocity, float current_velocity); /* 速度反馈由调用方每周期测一次后传入 */
+void velocity_control(float target_velocity); /* 速度反馈由调用方每周期测一次后传入 */
 #endif

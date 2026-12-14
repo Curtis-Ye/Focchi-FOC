@@ -26,7 +26,7 @@
    若静止时速度读数噪声变大，可在 0.3~0.5 之间折中。 */
 #define VEL_LPF_ALPHA 0.5f
 
-#define VEL_SAMPLE_DT 0.0002f
+#define VEL_SAMPLE_DT 0.00005f
 
 /* ============================ 全局量 ============================ */
 /* 都放在这里，方便调试器直接观察 */
@@ -39,6 +39,7 @@ float pid_error = 0.0f;             /* 归一化后的角度误差，调试用 *
 float pid_output = 0.0f;            /* PID 输出（float），调试用 */
 volatile float delta_angle = 0.0f;  /* 窗口内累计角度差（度/VEL_DIV 周期），调试用 */
 int16_t g_uq_out = 0;               /* 最终送给 FOC 的 Uq，调试用 */
+float test_velocity = 0;            /* 调试速度 */
 
 /* Uq 输出方向符号：1 或 -1，调试器可实时改。
    当前力矩方向与编码器速度符号不匹配，速度环是正反馈：
@@ -107,27 +108,35 @@ float get_velocity(void)
 {
     static float vel_filt = 0.0f;
     static uint8_t vel_inited = 0;
+    static uint32_t last = 0;
+    uint32_t now = 0;
 
     if (!vel_inited)
     {
         vel_inited = 1;
         g_last_angle = g_current_angle;
         delta_angle = 0.0f;
-        return 0.0f;
+        now = DWT->CYCCNT;
     }
 
-    float d = g_current_angle - g_last_angle;
-    if (d > 180.0f)
-        d -= 360.0f;
-    else if (d <= -180.0f)
-        d += 360.0f;
+    else
+    {
+        now = DWT->CYCCNT;
+        float d = g_current_angle - g_last_angle;
+        if (d > 180.0f)
+            d -= 360.0f;
+        else if (d <= -180.0f)
+            d += 360.0f;
 
-    g_last_angle = g_current_angle;
-    delta_angle = d;
+        g_last_angle = g_current_angle;
+        delta_angle = d;
+        float dt = (now - last) / 72000000.0f;
 
-    float v_raw = d / VEL_SAMPLE_DT; /* 度 / 0.002s = 度/s */
+        float v_raw = d / dt; /* 度/s */
+        vel_filt = low_pass_filter(3, 10, v_raw);
+    }
 
-    vel_filt = low_pass_filter(3, 10, v_raw);
+    last = now;
     return vel_filt;
 }
 
@@ -140,18 +149,18 @@ void velocity_control_init(void)
        确认平稳后再按 0.2~0.5 的步长慢慢加 Ki 消稳态误差。
        PI 已改为按 100 Hz（测速窗口）计算，积分不再按 2 kHz 累加。 */
     PID_Init(&vel_pid,
-             /*Kp*/ 8.0f,
-             /*Ki*/ 0.3f,
+             /*Kp*/ 0.0f,
+             /*Ki*/ 0.0f,
              /*Kd*/ 0.0f,
              /*max_output*/ VEL_UQ_MAX,
              /*min_output*/ -VEL_UQ_MAX,
              /*integral_limit*/ 20000.0f);
 }
 
-void velocity_control(float target_velocity, float current_velocity)
+void velocity_control(float target_velocity)
 {
-
-    pid_error = target_velocity - current_velocity;
+    g_velocity = get_velocity();
+    pid_error = target_velocity - g_velocity;
     pid_output = PID_calculate_error(&vel_pid, pid_error);
 
     /* pid_output 是 PID 原始输出，uq_out 是乘了方向符号后的实际输出，

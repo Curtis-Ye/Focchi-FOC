@@ -55,7 +55,11 @@ static unsigned char systick_counter = 0;
 /* USER CODE END 0 */
 
 /* External variables --------------------------------------------------------*/
-extern DMA_HandleTypeDef hdma_adc1;
+extern PCD_HandleTypeDef hpcd_USB_FS;
+extern ADC_HandleTypeDef hadc1;
+extern CAN_HandleTypeDef hcan;
+extern I2C_HandleTypeDef hi2c1;
+extern TIM_HandleTypeDef htim1;
 extern TIM_HandleTypeDef htim2;
 extern TIM_HandleTypeDef htim3;
 extern UART_HandleTypeDef huart2;
@@ -207,17 +211,46 @@ void SysTick_Handler(void)
 /******************************************************************************/
 
 /**
-  * @brief This function handles DMA1 channel1 global interrupt.
+  * @brief This function handles ADC1 and ADC2 global interrupts.
   */
-void DMA1_Channel1_IRQHandler(void)
+void ADC1_2_IRQHandler(void)
 {
-  /* USER CODE BEGIN DMA1_Channel1_IRQn 0 */
+  /* USER CODE BEGIN ADC1_2_IRQn 0 */
 
-  /* USER CODE END DMA1_Channel1_IRQn 0 */
-  HAL_DMA_IRQHandler(&hdma_adc1);
-  /* USER CODE BEGIN DMA1_Channel1_IRQn 1 */
+  /* USER CODE END ADC1_2_IRQn 0 */
+  HAL_ADC_IRQHandler(&hadc1);
+  /* USER CODE BEGIN ADC1_2_IRQn 1 */
 
-  /* USER CODE END DMA1_Channel1_IRQn 1 */
+  /* USER CODE END ADC1_2_IRQn 1 */
+}
+
+/**
+  * @brief This function handles USB low priority or CAN RX0 interrupts.
+  */
+void USB_LP_CAN1_RX0_IRQHandler(void)
+{
+  /* USER CODE BEGIN USB_LP_CAN1_RX0_IRQn 0 */
+
+  /* USER CODE END USB_LP_CAN1_RX0_IRQn 0 */
+  HAL_CAN_IRQHandler(&hcan);
+  HAL_PCD_IRQHandler(&hpcd_USB_FS);
+  /* USER CODE BEGIN USB_LP_CAN1_RX0_IRQn 1 */
+
+  /* USER CODE END USB_LP_CAN1_RX0_IRQn 1 */
+}
+
+/**
+  * @brief This function handles TIM1 update interrupt.
+  */
+void TIM1_UP_IRQHandler(void)
+{
+  /* USER CODE BEGIN TIM1_UP_IRQn 0 */
+
+  /* USER CODE END TIM1_UP_IRQn 0 */
+  HAL_TIM_IRQHandler(&htim1);
+  /* USER CODE BEGIN TIM1_UP_IRQn 1 */
+
+  /* USER CODE END TIM1_UP_IRQn 1 */
 }
 
 /**
@@ -249,6 +282,34 @@ void TIM3_IRQHandler(void)
 }
 
 /**
+  * @brief This function handles I2C1 event interrupt.
+  */
+void I2C1_EV_IRQHandler(void)
+{
+  /* USER CODE BEGIN I2C1_EV_IRQn 0 */
+
+  /* USER CODE END I2C1_EV_IRQn 0 */
+  HAL_I2C_EV_IRQHandler(&hi2c1);
+  /* USER CODE BEGIN I2C1_EV_IRQn 1 */
+
+  /* USER CODE END I2C1_EV_IRQn 1 */
+}
+
+/**
+  * @brief This function handles I2C1 error interrupt.
+  */
+void I2C1_ER_IRQHandler(void)
+{
+  /* USER CODE BEGIN I2C1_ER_IRQn 0 */
+
+  /* USER CODE END I2C1_ER_IRQn 0 */
+  HAL_I2C_ER_IRQHandler(&hi2c1);
+  /* USER CODE BEGIN I2C1_ER_IRQn 1 */
+
+  /* USER CODE END I2C1_ER_IRQn 1 */
+}
+
+/**
   * @brief This function handles USART2 global interrupt.
   */
 void USART2_IRQHandler(void)
@@ -265,25 +326,49 @@ void USART2_IRQHandler(void)
 /* USER CODE BEGIN 1 */
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
-  if (htim->Instance == TIM3) // 10KHz
+  if (htim->Instance == TIM1) // 20KHz
   {
+
+    if (current_mode == POSITION)
+    {
+      static uint8_t position_cal_time = 0;
+      if (++position_cal_time >= 4)
+      {
+        position_cal_time = 0;
+        position_control(0.0); // 5KHz
+      }
+    }
+
+    static uint8_t vel_div = 0;
+    vel_div++;
+
+    if (vel_div >= 20) // 速度环 1KHz
+    {
+      vel_div = 0;
+      if (current_mode == SPEED)
+        velocity_control(test_velocity);
+    }
+
     g_elec_angle = (g_current_angle - g_machine_angle_offset) * (float)POLE_PAIRS;
     while (g_elec_angle >= 360.0f)
       g_elec_angle -= 360.0f;
     while (g_elec_angle < 0.0f)
       g_elec_angle += 360.0f;
-    FOC_control(g_elec_angle, g_uq_out);
+    FOC_control(g_elec_angle, g_uq_out); // FOC 20KHZ
   }
 
-  else if (htim->Instance == TIM2) // 8KHz
+  else if (htim->Instance == TIM2) // 定时器2中断中调用I2C1中断读取
   {
-    if (current_mode == VELOCITY)
+    if (HAL_I2C_GetState(&hi2c1) == HAL_I2C_STATE_READY)
     {
-      g_velocity = get_velocity();
-      velocity_control(test_velocity, g_velocity);
+      HAL_I2C_Mem_Read_IT(
+          &hi2c1,
+          AS5600_I2C_ADDR,
+          0x0E,
+          I2C_MEMADD_SIZE_8BIT,
+          (uint8_t *)angle_data,
+          2);
     }
-    else if (current_mode == POSITION)
-      position_control(10.0);
   }
 }
 /* USER CODE END 1 */

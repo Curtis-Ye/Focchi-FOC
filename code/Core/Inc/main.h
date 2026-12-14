@@ -38,10 +38,12 @@ extern "C" {
 
 /* Exported types ------------------------------------------------------------*/
 /* USER CODE BEGIN ET */
+#define SPEED_CNT 2
+#define POSITION_CNT 4
     typedef enum Mode
     {
         POSITION,
-        VELOCITY
+        SPEED
     } Mode;
     extern uint8_t current_mode;
     extern volatile float usart_data;
