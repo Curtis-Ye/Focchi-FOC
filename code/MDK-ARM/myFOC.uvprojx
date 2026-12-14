@@ -394,19 +394,64 @@
           <GroupName>Application/User/Core</GroupName>
           <Files>
             <File>
-              <FileName>delay.c</FileName>
+              <FileName>adc.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Core\Src\delay.c</FilePath>
+              <FilePath>..\Core\Src\adc.c</FilePath>
             </File>
             <File>
-              <FileName>init.c</FileName>
+              <FileName>can.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Core\Src\init.c</FilePath>
+              <FilePath>..\Core\Src\can.c</FilePath>
             </File>
             <File>
-              <FileName>Vofa.c</FileName>
+              <FileName>dma.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Core\Src\Vofa.c</FilePath>
+              <FilePath>..\Core\Src\dma.c</FilePath>
+            </File>
+            <File>
+              <FileName>gpio.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\Src\gpio.c</FilePath>
+            </File>
+            <File>
+              <FileName>i2c.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\Src\i2c.c</FilePath>
+            </File>
+            <File>
+              <FileName>main.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\Src\main.c</FilePath>
+            </File>
+            <File>
+              <FileName>stm32f1xx_hal_msp.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\Src\stm32f1xx_hal_msp.c</FilePath>
+            </File>
+            <File>
+              <FileName>stm32f1xx_it.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\Src\stm32f1xx_it.c</FilePath>
+            </File>
+            <File>
+              <FileName>system_stm32f1xx.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\Src\system_stm32f1xx.c</FilePath>
+            </File>
+            <File>
+              <FileName>tim.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\Src\tim.c</FilePath>
+            </File>
+            <File>
+              <FileName>usart.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\Src\usart.c</FilePath>
+            </File>
+            <File>
+              <FileName>usb.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\Src\usb.c</FilePath>
             </File>
           </Files>
         </Group>
@@ -1474,72 +1519,27 @@
           </Files>
         </Group>
         <Group>
-          <GroupName>Application/User/Core/Src/hardware</GroupName>
+          <GroupName>Application/User/Core/Src/user</GroupName>
           <Files>
-            <File>
-              <FileName>adc.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Core\Src\hardware\adc.c</FilePath>
-            </File>
             <File>
               <FileName>AS5600.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Core\Src\hardware\AS5600.c</FilePath>
+              <FilePath>..\Core\Src\user\AS5600.c</FilePath>
             </File>
             <File>
-              <FileName>can.c</FileName>
+              <FileName>delay.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Core\Src\hardware\can.c</FilePath>
+              <FilePath>..\Core\Src\user\delay.c</FilePath>
             </File>
             <File>
-              <FileName>dma.c</FileName>
+              <FileName>init.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Core\Src\hardware\dma.c</FilePath>
+              <FilePath>..\Core\Src\user\init.c</FilePath>
             </File>
             <File>
-              <FileName>gpio.c</FileName>
+              <FileName>Vofa.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Core\Src\hardware\gpio.c</FilePath>
-            </File>
-            <File>
-              <FileName>i2c.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Core\Src\hardware\i2c.c</FilePath>
-            </File>
-            <File>
-              <FileName>tim.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Core\Src\hardware\tim.c</FilePath>
-            </File>
-            <File>
-              <FileName>usart.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Core\Src\hardware\usart.c</FilePath>
-            </File>
-            <File>
-              <FileName>main.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Core\Src\hardware\main.c</FilePath>
-            </File>
-            <File>
-              <FileName>stm32f1xx_hal_msp.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Core\Src\hardware\stm32f1xx_hal_msp.c</FilePath>
-            </File>
-            <File>
-              <FileName>stm32f1xx_it.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Core\Src\hardware\stm32f1xx_it.c</FilePath>
-            </File>
-            <File>
-              <FileName>system_stm32f1xx.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Core\Src\hardware\system_stm32f1xx.c</FilePath>
-            </File>
-            <File>
-              <FileName>usb.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Core\Src\hardware\usb.c</FilePath>
+              <FilePath>..\Core\Src\user\Vofa.c</FilePath>
             </File>
           </Files>
         </Group>
