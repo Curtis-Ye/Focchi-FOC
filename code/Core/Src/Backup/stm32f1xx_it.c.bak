@@ -56,7 +56,7 @@ static unsigned char systick_counter = 0;
 
 /* External variables --------------------------------------------------------*/
 extern PCD_HandleTypeDef hpcd_USB_FS;
-extern DMA_HandleTypeDef hdma_adc1;
+extern ADC_HandleTypeDef hadc1;
 extern CAN_HandleTypeDef hcan;
 extern I2C_HandleTypeDef hi2c1;
 extern TIM_HandleTypeDef htim1;
@@ -211,17 +211,17 @@ void SysTick_Handler(void)
 /******************************************************************************/
 
 /**
- * @brief This function handles DMA1 channel1 global interrupt.
+ * @brief This function handles ADC1 and ADC2 global interrupts.
  */
-void DMA1_Channel1_IRQHandler(void)
+void ADC1_2_IRQHandler(void)
 {
-  /* USER CODE BEGIN DMA1_Channel1_IRQn 0 */
+  /* USER CODE BEGIN ADC1_2_IRQn 0 */
 
-  /* USER CODE END DMA1_Channel1_IRQn 0 */
-  HAL_DMA_IRQHandler(&hdma_adc1);
-  /* USER CODE BEGIN DMA1_Channel1_IRQn 1 */
+  /* USER CODE END ADC1_2_IRQn 0 */
+  HAL_ADC_IRQHandler(&hadc1);
+  /* USER CODE BEGIN ADC1_2_IRQn 1 */
 
-  /* USER CODE END DMA1_Channel1_IRQn 1 */
+  /* USER CODE END ADC1_2_IRQn 1 */
 }
 
 /**
@@ -353,10 +353,10 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
       g_elec_angle -= 360.0f;
     while (g_elec_angle < 0.0f)
       g_elec_angle += 360.0f;
-    FOC_control(g_elec_angle, g_uq_out); // FOC 20KHZ
+    FOC_control(g_elec_angle, g_uq_out); // FOC计算 20KHZ
   }
 
-  else if (htim->Instance == TIM2) // 定时器2中断中调用I2C1中断读取
+  else if (htim->Instance == TIM2) // 定时器2中断中调用I2C1中断读取 8KHz
   {
     if (HAL_I2C_GetState(&hi2c1) == HAL_I2C_STATE_READY)
     {
