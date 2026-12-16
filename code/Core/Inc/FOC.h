@@ -9,11 +9,25 @@
 #define SIN_TAB_SHIFT 6        // 16 - log2(1024)
 #define SIN_TAB_FRAC_MASK 0x3F // 63
 #define SQRT3_2_Q15 28378      // sqrt(3)/2 * 32768
+#define SQRT3_Q15 56756        // sqrt(3) * 32768
 
 #define POLE_PAIRS 7           // 电机极对数
 #define FOC_CALL_FREQ 10000.0f // 10kHz
 
 #define open_loop_Uq 6000
+
+#define SPWM
+
+typedef enum
+{
+    v1 = 1,
+    v2,
+    v3,
+    v4,
+    v5,
+    v6,
+    error
+} sector;
 
 typedef struct ElectricAngle
 {
@@ -36,6 +50,7 @@ typedef struct Duty
 } Duty;
 
 ElectricAngle park_inverse(uint16_t angle, int16_t Uq, int16_t Ud);
+uint8_t get_SVPWM_sector(int16_t U_alpha, int16_t U_beta);
 ThreePhase clark_inverse(int16_t U_alpha, int16_t U_beta);
 void FOC_control(float current_angle, int16_t Uq);
 void FOC_OpenLoop_Update(void);

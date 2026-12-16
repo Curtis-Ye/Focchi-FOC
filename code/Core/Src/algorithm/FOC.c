@@ -1109,6 +1109,45 @@ ElectricAngle park_inverse(uint16_t angle, int16_t Uq, int16_t Ud)
     return out;
 }
 
+// 获取SVPWM扇区
+uint8_t get_SVPWM_sector(int16_t U_alpha, int16_t U_beta)
+{
+    // 局部变量先初始化为0
+    int32_t X = 0, Y = 0, Z = 0;
+    uint8_t NX = 0, NY = 0, NZ = 0;
+
+    // 3个判断参数
+    X = U_beta;
+    Y = (((int32_t)SQRT3_Q15 * (int32_t)U_alpha) >> 15 - U_beta) / 2;
+    Z = ((-(int32_t)SQRT3_Q15 * (int32_t)U_alpha) >> 15 - U_beta) / 2;
+
+    NX = (X > 0);
+    NY = (Y > 0);
+    NZ = (Z > 0);
+
+    // 组合成三位编码
+    uint8_t code = (NX << 0) | (NY << 1) | (NZ << 2);
+
+    switch (code)
+    {
+    case 3:
+        return v1;
+    case 1:
+        return v2;
+    case 5:
+        return v3;
+    case 4:
+        return v4;
+    case 6:
+        return v5;
+    case 2:
+        return v6;
+
+    default:
+        return error;
+    }
+}
+
 // 克拉克逆变换
 ThreePhase clark_inverse(int16_t U_alpha, int16_t U_beta)
 {
