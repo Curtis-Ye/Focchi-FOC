@@ -10,13 +10,21 @@
 #define SIN_TAB_FRAC_MASK 0x3F // 63
 #define SQRT3_2_Q15 28378      // sqrt(3)/2 * 32768
 #define SQRT3_Q15 56756        // sqrt(3) * 32768
+#define INV_SQRT3_Q15 18919    // 1/sqrt(3)*32768
 
-#define POLE_PAIRS 7           // 电机极对数
+#define POLE_PAIRS 7 // 电机极对数
+
 #define FOC_CALL_FREQ 10000.0f // 10kHz
+#define open_loop_Uq 10000
 
-#define open_loop_Uq 6000
+#define Us 21845
 
 #define SPWM
+// #define SVPWM
+
+extern int32_t ccrA;
+extern int32_t ccrB;
+extern int32_t ccrC;
 
 typedef enum
 {
@@ -28,6 +36,12 @@ typedef enum
     v6,
     error
 } sector;
+
+typedef struct
+{
+    int32_t T1;
+    int32_t T2;
+} ActuationTime;
 
 typedef struct ElectricAngle
 {
@@ -54,6 +68,5 @@ uint8_t get_SVPWM_sector(int16_t U_alpha, int16_t U_beta);
 ThreePhase clark_inverse(int16_t U_alpha, int16_t U_beta);
 void FOC_control(float current_angle, int16_t Uq);
 void FOC_OpenLoop_Update(void);
-void foc_calibrate_phase(void);
 
 #endif

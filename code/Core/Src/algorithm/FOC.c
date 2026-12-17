@@ -14,10 +14,15 @@
 float open_loop_elec_angle = 0.0f; // 电角度，单位度
 float open_loop_elec_freq = 2.0f;  // 电频率 2Hz
 
+static int32_t actuation_array[6];
+
 volatile unsigned char phase_sequence = 0;
 
-ThreePhase threephase;
+// ThreePhase threephase;
 
+int32_t ccrA;
+int32_t ccrB;
+int32_t ccrC;
 // Q15: -32768 ~ 32767 对应 -1.0 ~ 1.0
 // 由 PC 端生成，或初始化时用 sinf 生成一次
 const int16_t sin_tab[1025] = {
@@ -1092,8 +1097,25 @@ static inline uint16_t angle_reverse(float angle)
     return (uint16_t)((uint32_t)(angle * (65536.0f / 360.0f)) & 0xFFFF);
 }
 
+// Q15 格式乘法处理
+static inline int32_t q15_mul(int32_t a, int32_t b)
+{
+    return (a * b) >> 15;
+}
+
+static inline int32_t calc_time_q15(int32_t value)
+{
+    return (int32_t)(((int64_t)value * 32768) / Us);
+}
+
+// 将 Q15 占空比转换为 TIM1 CCR
+static inline int32_t q15_to_ccr(int32_t duty)
+{
+    return (int32_t)(((int64_t)duty * ARR + 16384) >> 15);
+}
+
 // 帕克逆变换
-ElectricAngle park_inverse(uint16_t angle, int16_t Uq, int16_t Ud)
+static ElectricAngle park_inverse(uint16_t angle, int16_t Uq, int16_t Ud)
 {
     int16_t s = sin_q15(angle);
     int16_t c = cos_q15(angle);
@@ -1110,7 +1132,7 @@ ElectricAngle park_inverse(uint16_t angle, int16_t Uq, int16_t Ud)
 }
 
 // 获取SVPWM扇区
-uint8_t get_SVPWM_sector(int16_t U_alpha, int16_t U_beta)
+static uint8_t get_SVPWM_sector(int16_t U_alpha, int16_t U_beta)
 {
     // 局部变量先初始化为0
     int32_t X = 0, Y = 0, Z = 0;
@@ -1118,8 +1140,11 @@ uint8_t get_SVPWM_sector(int16_t U_alpha, int16_t U_beta)
 
     // 3个判断参数
     X = U_beta;
-    Y = (((int32_t)SQRT3_Q15 * (int32_t)U_alpha) >> 15 - U_beta) / 2;
-    Z = ((-(int32_t)SQRT3_Q15 * (int32_t)U_alpha) >> 15 - U_beta) / 2;
+
+    int32_t temp = ((int32_t)SQRT3_Q15 * U_alpha) >> 15;
+
+    Y = (temp - U_beta) / 2;
+    Z = (-temp - U_beta) / 2;
 
     NX = (X > 0);
     NY = (Y > 0);
@@ -1148,8 +1173,170 @@ uint8_t get_SVPWM_sector(int16_t U_alpha, int16_t U_beta)
     }
 }
 
+// 计算固定值
+static inline void actuation_time_cal(int16_t U_alpha, int16_t U_beta)
+{
+    int32_t alpha = U_alpha;
+    int32_t beta = U_beta;
+
+    int32_t beta_div_sqrt3 = q15_mul(beta, INV_SQRT3_Q15); // 计算 U_beta / sqrt(3)
+    int32_t two_beta_div_sqrt3 = 2 * beta_div_sqrt3;       // 计算 2 * U_beta / sqrt(3)
+
+    // 这里保存的是 Q15 比例值，还不是 TIM1 的 CCR 计数值
+
+    actuation_array[0] =
+        calc_time_q15(alpha - beta_div_sqrt3);
+
+    actuation_array[1] =
+        calc_time_q15(alpha + beta_div_sqrt3);
+
+    actuation_array[2] =
+        calc_time_q15(two_beta_div_sqrt3);
+
+    actuation_array[3] =
+        calc_time_q15(-alpha + beta_div_sqrt3);
+
+    actuation_array[4] =
+        calc_time_q15(-alpha - beta_div_sqrt3);
+
+    actuation_array[5] =
+        calc_time_q15(-two_beta_div_sqrt3);
+}
+
+// 获取不同扇区T1,T2作用时间
+ActuationTime get_actuation_time(uint8_t sector)
+{
+    ActuationTime AT = {0};
+    switch (sector)
+    {
+    case v1:
+        AT.T1 = actuation_array[0];
+        AT.T2 = actuation_array[2];
+        break;
+
+    case v2:
+        AT.T1 = actuation_array[1];
+        AT.T2 = actuation_array[3];
+        break;
+
+    case v3:
+        AT.T1 = actuation_array[2];
+        AT.T2 = actuation_array[4];
+        break;
+
+    case v4:
+        AT.T1 = actuation_array[3];
+        AT.T2 = actuation_array[5];
+        break;
+
+    case v5:
+        AT.T1 = actuation_array[4];
+        AT.T2 = actuation_array[0];
+        break;
+
+    case v6:
+        AT.T1 = actuation_array[5];
+        AT.T2 = actuation_array[1];
+        break;
+
+    case error: // 时间不可能小于0，返回负数表示出错
+        AT.T1 = -1;
+        AT.T2 = -1;
+        break;
+    }
+
+    return AT;
+}
+
+// SVPWM生成PWM函数
+static void SVPWM_generate_pwm(uint8_t sector, int32_t T1, int32_t T2)
+{
+    int32_t T0;
+    int32_t half_T0;
+
+    int32_t Ta = 0;
+    int32_t Tb = 0;
+    int32_t Tc = 0;
+
+    // 限制负作用时间
+    if (T1 < 0)
+        T1 = 0;
+    if (T2 < 0)
+        T2 = 0;
+
+    // 过调制保护：T1 + T2 不能超过一个完整周期
+    if ((T1 + T2) > 32768)
+    {
+        int32_t sum = T1 + T2;
+
+        T1 = (int32_t)((int64_t)T1 * 32768 / sum);
+        T2 = 32768 - T1;
+    }
+
+    // 计算零矢量时间
+    T0 = 32768 - T1 - T2;
+    half_T0 = T0 / 2;
+
+    // 根据扇区分配三相作用时间
+    switch (sector)
+    {
+    case v1:
+        Ta = half_T0 + T1 + T2;
+        Tb = half_T0 + T2;
+        Tc = half_T0;
+        break;
+
+    case v2:
+        Ta = half_T0 + T1;
+        Tb = half_T0 + T1 + T2;
+        Tc = half_T0;
+        break;
+
+    case v3:
+        Ta = half_T0;
+        Tb = half_T0 + T1 + T2;
+        Tc = half_T0 + T2;
+        break;
+
+    case v4:
+        Ta = half_T0;
+        Tb = half_T0 + T1;
+        Tc = half_T0 + T1 + T2;
+        break;
+
+    case v5:
+        Ta = half_T0 + T2;
+        Tb = half_T0;
+        Tc = half_T0 + T1 + T2;
+        break;
+
+    case v6:
+        Ta = half_T0 + T1 + T2;
+        Tb = half_T0;
+        Tc = half_T0 + T1;
+        break;
+
+    default:
+        // 扇区异常时输出三相 50% 占空比
+        Ta = 16384;
+        Tb = 16384;
+        Tc = 16384;
+        break;
+    }
+
+    // Q15 占空比转换为 TIM1 比较值
+    ccrA = q15_to_ccr(Ta);
+    ccrB = q15_to_ccr(Tb);
+    ccrC = q15_to_ccr(Tc);
+
+    // 写入 TIM1
+    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, ccrA);
+    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2, ccrB);
+    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_3, ccrC);
+}
+
 // 克拉克逆变换
-ThreePhase clark_inverse(int16_t U_alpha, int16_t U_beta)
+static ThreePhase clark_inverse(int16_t U_alpha, int16_t U_beta)
 {
     // 原文 (-1 / 2) 是整数除法，结果为 0，U_alpha 项被整个丢掉
     int32_t half_alpha = (int32_t)U_alpha / 2;
@@ -1167,16 +1354,24 @@ ThreePhase clark_inverse(int16_t U_alpha, int16_t U_beta)
 void FOC_control(float current_angle, int16_t Uq)
 {
     uint16_t Angle = angle_reverse(current_angle); // 角度转化Q15对应值
+
     ElectricAngle electricangle;
-    // ThreePhase threephase;
+    electricangle = park_inverse(Angle, Uq, 0);
+
+#ifdef SPWM
+
+    ThreePhase threephase;
     Duty duty;
 
-    electricangle = park_inverse(Angle, Uq, 0);
     threephase = clark_inverse(electricangle.U_alpha, electricangle.U_beta);
 
     duty.dutyA = (((int32_t)threephase.Ua + 32768) * ARR) >> 16; // 加32768的含义是平移电压，避免出现负值
     duty.dutyB = (((int32_t)threephase.Ub + 32768) * ARR) >> 16;
     duty.dutyC = (((int32_t)threephase.Uc + 32768) * ARR) >> 16;
+
+    ccrA = duty.dutyA;
+    ccrB = duty.dutyB;
+    ccrC = duty.dutyC;
 
     // 限幅到 [0, ARR]，防止异常值把 CCR 写得比 ARR 还大
     if (duty.dutyA < 0)
@@ -1195,6 +1390,18 @@ void FOC_control(float current_angle, int16_t Uq)
     __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, duty.dutyA);
     __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2, duty.dutyB);
     __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_3, duty.dutyC);
+
+#endif
+
+#ifdef SVPWM
+
+    ActuationTime AT;
+    uint8_t sector = get_SVPWM_sector(electricangle.U_alpha, electricangle.U_beta);
+    actuation_time_cal(electricangle.U_alpha, electricangle.U_beta);
+    AT = get_actuation_time(sector);
+    SVPWM_generate_pwm(sector, AT.T1, AT.T2);
+
+#endif
 }
 
 void FOC_OpenLoop_Update(void)
@@ -1208,66 +1415,4 @@ void FOC_OpenLoop_Update(void)
 
     // 调用 FOC 函数
     FOC_control(open_loop_elec_angle, open_loop_Uq);
-}
-
-void foc_calibrate_phase(void)
-{
-    unsigned short last_angle = 0, positive_counter = 0;
-    float angle = 0;
-
-    /* set that there is only a magnetic field on the straight axis */
-    // foc_calculate_dutycycle(0, CALI_TORQUE, 0, &u, &v, &w);
-    // update_pwm_dutycycle(u, v, w);
-    FOC_control(0, open_loop_Uq);
-    delayms(1000);
-
-    for (unsigned char counter = 0; counter < 50; ++counter)
-    {
-        /* measure current motor angle */
-        unsigned short current_angle = AS5600_ReadAngle();
-
-        /* judge whether the current angle increases */
-        if (current_angle > last_angle)
-            positive_counter++;
-
-        /* update last angle as current angle */
-        last_angle = current_angle;
-
-        /* set that there is only a magnetic field on the straight axis */
-        // foc_calculate_dutycycle(angle, CALI_TORQUE, 0, &u, &v, &w);
-        FOC_control(0, open_loop_Uq);
-        angle += 0.2f;
-        // update_pwm_dutycycle(u, v, w);
-        delayms(20);
-    }
-    for (unsigned char counter = 0; counter < 50; ++counter)
-    {
-        /* measure current motor angle */
-        unsigned short current_angle = AS5600_ReadAngle();
-
-        /* judge whether the current angle decreases */
-        if (current_angle < last_angle)
-            positive_counter++;
-
-        /* update last angle as current angle */
-        last_angle = current_angle;
-
-        /* set that there is only a magnetic field on the straight axis */
-        // foc_calculate_dutycycle(angle, CALI_TORQUE, 0, &u, &v, &w);
-        FOC_control(0, open_loop_Uq);
-        angle -= 0.2f;
-        delayms(20);
-    }
-
-    /* zero the torque in all directions to release the motor */
-    FOC_control(0, 0);
-    delayms(300);
-
-    if (positive_counter >= 75)
-        phase_sequence = 0;
-    else if (positive_counter < 25)
-        phase_sequence = 1;
-    else
-        while (1)
-            ;
 }
