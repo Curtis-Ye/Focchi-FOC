@@ -18,11 +18,10 @@ static int32_t actuation_array[6];
 
 volatile unsigned char phase_sequence = 0;
 
-// ThreePhase threephase;
-
 int32_t ccrA;
 int32_t ccrB;
 int32_t ccrC;
+
 // Q15: -32768 ~ 32767 对应 -1.0 ~ 1.0
 // 由 PC 端生成，或初始化时用 sinf 生成一次
 const int16_t sin_tab[1025] = {
@@ -1329,6 +1328,19 @@ static void SVPWM_generate_pwm(uint8_t sector, int32_t T1, int32_t T2)
     ccrB = q15_to_ccr(Tb);
     ccrC = q15_to_ccr(Tc);
 
+    if (ccrA < 0)
+        ccrA = 0;
+    if (ccrA > ARR)
+        ccrA = ARR;
+    if (ccrB < 0)
+        ccrB = 0;
+    if (ccrB > ARR)
+        ccrB = ARR;
+    if (ccrC < 0)
+        ccrC = 0;
+    if (ccrC > ARR)
+        ccrC = ARR;
+
     // 写入 TIM1
     __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, ccrA);
     __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2, ccrB);
@@ -1350,28 +1362,16 @@ static ThreePhase clark_inverse(int16_t U_alpha, int16_t U_beta)
     return out;
 }
 
-// FOC控制
-void FOC_control(float current_angle, int16_t Uq)
+static void SPWM_generate_pwm(int16_t U_alpha, int16_t U_beta)
 {
-    uint16_t Angle = angle_reverse(current_angle); // 角度转化Q15对应值
-
-    ElectricAngle electricangle;
-    electricangle = park_inverse(Angle, Uq, 0);
-
-#ifdef SPWM
-
     ThreePhase threephase;
     Duty duty;
 
-    threephase = clark_inverse(electricangle.U_alpha, electricangle.U_beta);
+    threephase = clark_inverse(U_alpha, U_beta);
 
     duty.dutyA = (((int32_t)threephase.Ua + 32768) * ARR) >> 16; // 加32768的含义是平移电压，避免出现负值
     duty.dutyB = (((int32_t)threephase.Ub + 32768) * ARR) >> 16;
     duty.dutyC = (((int32_t)threephase.Uc + 32768) * ARR) >> 16;
-
-    ccrA = duty.dutyA;
-    ccrB = duty.dutyB;
-    ccrC = duty.dutyC;
 
     // 限幅到 [0, ARR]，防止异常值把 CCR 写得比 ARR 还大
     if (duty.dutyA < 0)
@@ -1390,6 +1390,18 @@ void FOC_control(float current_angle, int16_t Uq)
     __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, duty.dutyA);
     __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2, duty.dutyB);
     __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_3, duty.dutyC);
+}
+// FOC控制
+void FOC_control(float current_angle, int16_t Uq)
+{
+    uint16_t Angle = angle_reverse(current_angle); // 角度转化Q15对应值
+
+    ElectricAngle electricangle;
+    electricangle = park_inverse(Angle, Uq, 0);
+
+#ifdef SPWM
+
+    SPWM_generate_pwm(electricangle.U_alpha, electricangle.U_beta);
 
 #endif
 

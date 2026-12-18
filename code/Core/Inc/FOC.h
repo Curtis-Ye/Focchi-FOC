@@ -1,9 +1,10 @@
 #ifndef __FOC_H
 #define __FOC_H
+
 #include "stdint.h"
 #include "tim.h"
 #include "AS5600.h"
-#include "delay.h"
+#include "config.h"
 
 #define SIN_TAB_SIZE 1024
 #define SIN_TAB_SHIFT 6        // 16 - log2(1024)
@@ -12,15 +13,7 @@
 #define SQRT3_Q15 56756        // sqrt(3) * 32768
 #define INV_SQRT3_Q15 18919    // 1/sqrt(3)*32768
 
-#define POLE_PAIRS 7 // 电机极对数
-
-#define FOC_CALL_FREQ 10000.0f // 10kHz
-#define open_loop_Uq 10000
-
-#define Us 21845
-
-#define SPWM
-// #define SVPWM
+#define Us 21845 // Us是2/3*Udc
 
 extern int32_t ccrA;
 extern int32_t ccrB;

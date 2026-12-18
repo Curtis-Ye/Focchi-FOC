@@ -34,16 +34,12 @@ extern "C"
 /* USER CODE BEGIN Includes */
 #include "init.h"
 #include "control.h"
+#include "config.h"
 
-/* USER CODE END Includes */
+    /* USER CODE END Includes */
 
-/* Exported types ------------------------------------------------------------*/
-/* USER CODE BEGIN ET */
-#define SPEED_CNT 2
-#define POSITION_CNT 4
-
-#define OPENLOOP
-    // #define CLOSELOOP
+    /* Exported types ------------------------------------------------------------*/
+    /* USER CODE BEGIN ET */
 
     typedef enum Mode
     {
