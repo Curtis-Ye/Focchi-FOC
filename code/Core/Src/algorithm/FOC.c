@@ -1104,13 +1104,13 @@ static inline int32_t q15_mul(int32_t a, int32_t b)
 
 static inline int32_t calc_time_q15(int32_t value)
 {
-    return (int32_t)(((int64_t)value * 32768) / Us);
+    return (int32_t)(((int64_t)value * 32768) / Us); // 这里乘以32768是为了保持Q15比例，否则数据会有问题。
 }
 
 // 将 Q15 占空比转换为 TIM1 CCR
 static inline int32_t q15_to_ccr(int32_t duty)
 {
-    return (int32_t)(((int64_t)duty * ARR + 16384) >> 15);
+    return (int32_t)(((int64_t)duty * ARR + 16384) >> 15); // 这里加16384是为了四舍五入
 }
 
 // 帕克逆变换
@@ -1250,8 +1250,8 @@ ActuationTime get_actuation_time(uint8_t sector)
 // SVPWM生成PWM函数
 static void SVPWM_generate_pwm(uint8_t sector, int32_t T1, int32_t T2)
 {
-    int32_t T0;
-    int32_t half_T0;
+    int32_t T0 = 0;
+    int32_t half_T0 = 0;
 
     int32_t Ta = 0;
     int32_t Tb = 0;
