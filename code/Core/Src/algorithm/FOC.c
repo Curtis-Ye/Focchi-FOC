@@ -14,8 +14,6 @@
 float open_loop_elec_angle = 0.0f; // 电角度，单位度
 float open_loop_elec_freq = 2.0f;  // 电频率 2Hz
 
-static int32_t actuation_array[6];
-
 volatile unsigned char phase_sequence = 0;
 
 int32_t ccrA;
@@ -1096,23 +1094,6 @@ static inline uint16_t angle_reverse(float angle)
     return (uint16_t)((uint32_t)(angle * (65536.0f / 360.0f)) & 0xFFFF);
 }
 
-// Q15 格式乘法处理
-static inline int32_t q15_mul(int32_t a, int32_t b)
-{
-    return (a * b) >> 15;
-}
-
-static inline int32_t calc_time_q15(int32_t value)
-{
-    return (int32_t)(((int64_t)value * 32768) / Us); // 这里乘以32768是为了保持Q15比例，否则数据会有问题。
-}
-
-// 将 Q15 占空比转换为 TIM1 CCR
-static inline int32_t q15_to_ccr(int32_t duty)
-{
-    return (int32_t)(((int64_t)duty * ARR + 16384) >> 15); // 这里加16384是为了四舍五入
-}
-
 // 帕克逆变换
 static ElectricAngle park_inverse(uint16_t angle, int16_t Uq, int16_t Ud)
 {
@@ -1128,6 +1109,27 @@ static ElectricAngle park_inverse(uint16_t angle, int16_t Uq, int16_t Ud)
     out.U_alpha = sat_q15(alpha);
     out.U_beta = sat_q15(beta);
     return out;
+}
+
+#ifdef SVPWM_CLASSIC
+
+static int32_t actuation_array[6];
+
+// Q15 格式乘法处理
+static inline int32_t q15_mul(int32_t a, int32_t b)
+{
+    return (a * b) >> 15;
+}
+
+// 将 Q15 占空比转换为 TIM1 CCR
+static inline int32_t q15_to_ccr(int32_t duty)
+{
+    return (int32_t)(((int64_t)duty * ARR + 16384) >> 15); // 这里加16384是为了四舍五入
+}
+
+static inline int32_t calc_time_q15(int32_t value)
+{
+    return (int32_t)(((int64_t)value * 32768) / Us); // 这里乘以32768是为了保持Q15比例，否则数据会有问题。
 }
 
 // 获取SVPWM扇区
@@ -1248,7 +1250,7 @@ ActuationTime get_actuation_time(uint8_t sector)
 }
 
 // SVPWM生成PWM函数
-static void SVPWM_generate_pwm(uint8_t sector, int32_t T1, int32_t T2)
+static void SVPWM_generate_pwm_classic(uint8_t sector, int32_t T1, int32_t T2)
 {
     int32_t T0 = 0;
     int32_t half_T0 = 0;
@@ -1347,6 +1349,9 @@ static void SVPWM_generate_pwm(uint8_t sector, int32_t T1, int32_t T2)
     __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_3, ccrC);
 }
 
+#endif
+
+#ifdef SPWM
 // 克拉克逆变换
 static ThreePhase clark_inverse(int16_t U_alpha, int16_t U_beta)
 {
@@ -1391,6 +1396,74 @@ static void SPWM_generate_pwm(int16_t U_alpha, int16_t U_beta)
     __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2, duty.dutyB);
     __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_3, duty.dutyC);
 }
+
+#endif
+
+#ifdef SVPWM_ADVANCED
+
+static void SVPWM_generate_pwm(M_SVPWM *pv)
+{
+    // 三个相隔 60 度的投影。
+    pv->u1 = pv->U_beta;
+    pv->u2 = (((int64_t)pv->U_beta * 16384) >> 15) + (((int64_t)(pv->U_alpha) * SQRT3_2_Q15) >> 15);
+    pv->u3 = pv->u2 - pv->u1;
+
+    // 根据三个投影的符号编码空间矢量所在扇区 1..6。
+    pv->VecSector = 3;
+    pv->VecSector = (pv->u2 > 0) ? (pv->VecSector - 1) : pv->VecSector;
+    pv->VecSector = (pv->u3 > 0) ? (pv->VecSector - 1) : pv->VecSector;
+    pv->VecSector = (pv->u1 < 0) ? (7 - pv->VecSector) : pv->VecSector;
+
+    // 对置扇区共用一组代数式，生成三相对称调制量。
+    if ((pv->VecSector == 1) || (pv->VecSector == 4))
+    {
+        pv->Ta = pv->u2;
+        pv->Tb = pv->u1 - pv->u3;
+        pv->Tc = -pv->u2;
+    }
+    else if ((pv->VecSector == 2) || (pv->VecSector == 5))
+    {
+        pv->Ta = pv->u3 + pv->u2;
+        pv->Tb = pv->u1;
+        pv->Tc = -pv->u1;
+    }
+    else if ((pv->VecSector == 3) || (pv->VecSector == 6))
+    {
+        pv->Ta = pv->u3;
+        pv->Tb = -pv->u3;
+        pv->Tc = -(pv->u1 + pv->u2);
+    }
+    else // 非法扇区退化为零电压矢量，三相比较值最终位于 50%。
+    {
+        pv->Ta = 0;
+        pv->Tb = 0;
+        pv->Tc = 0;
+    }
+
+    Duty duty;
+    duty.dutyA = ((int32_t)(pv->Ta + 32768) * ARR) >> 16;
+    duty.dutyB = ((int32_t)(pv->Tb + 32768) * ARR) >> 16;
+    duty.dutyC = ((int32_t)(pv->Tc + 32768) * ARR) >> 16;
+
+    if (duty.dutyA < 0)
+        duty.dutyA = 0;
+    if (duty.dutyA > ARR)
+        duty.dutyA = ARR;
+    if (duty.dutyB < 0)
+        duty.dutyB = 0;
+    if (duty.dutyB > ARR)
+        duty.dutyB = ARR;
+    if (duty.dutyC < 0)
+        duty.dutyC = 0;
+    if (duty.dutyC > ARR)
+        duty.dutyC = ARR;
+
+    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, duty.dutyA);
+    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2, duty.dutyB);
+    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_3, duty.dutyC);
+}
+
+#endif
 // FOC控制
 void FOC_control(float current_angle, int16_t Uq)
 {
@@ -1405,13 +1478,24 @@ void FOC_control(float current_angle, int16_t Uq)
 
 #endif
 
-#ifdef SVPWM
+#ifdef SVPWM_CLASSIC
 
     ActuationTime AT;
-    uint8_t sector = get_SVPWM_sector(electricangle.U_alpha, electricangle.U_beta);
-    actuation_time_cal(electricangle.U_alpha, electricangle.U_beta);
-    AT = get_actuation_time(sector);
-    SVPWM_generate_pwm(sector, AT.T1, AT.T2);
+    uint8_t sector = get_SVPWM_sector(electricangle.U_alpha, electricangle.U_beta); // 判断扇区
+    actuation_time_cal(electricangle.U_alpha, electricangle.U_beta);                // 获取时间数组
+    AT = get_actuation_time(sector);                                                // 获取当前扇区作用时间
+    SVPWM_generate_pwm_classic(sector, AT.T1, AT.T2);                               // SVPWM计算
+
+#endif
+
+#ifdef SVPWM_ADVANCED
+
+    M_SVPWM svpwm = {0};
+    svpwm.U_alpha = electricangle.U_alpha;
+    svpwm.U_beta = electricangle.U_beta;
+
+    M_SVPWM *pv = &svpwm;
+    SVPWM_generate_pwm(pv);
 
 #endif
 }
@@ -1419,12 +1503,12 @@ void FOC_control(float current_angle, int16_t Uq)
 void FOC_OpenLoop_Update(void)
 {
     // 每个调用周期角度增加
-    open_loop_elec_angle += 360.0f * open_loop_elec_freq / FOC_CALL_FREQ;
+    open_loop_elec_angle += 360.0f * open_loop_elec_freq / FOC_OPENLOOP_FREQ;
 
     // 归一化到 0~360
     if (open_loop_elec_angle >= 360.0f)
         open_loop_elec_angle -= 360.0f;
 
     // 调用 FOC 函数
-    FOC_control(open_loop_elec_angle, open_loop_Uq);
+    FOC_control(open_loop_elec_angle, OPEN_LOOP_UQ);
 }

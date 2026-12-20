@@ -328,7 +328,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
   {
 
 #ifdef CLOSELOOP
-    if (current_mode == POSITION)
+    if (CURRENT_MODE == POSITION)
     {
       static uint8_t position_cal_time = 0;
       if (++position_cal_time >= 4)
@@ -338,7 +338,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
       }
     }
 
-    if (current_mode == SPEED)
+    if (CURRENT_MODE == VELOCITY)
     {
       static uint8_t vel_div = 0;
       vel_div++;
@@ -358,14 +358,8 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
     FOC_control(g_elec_angle, g_uq_out); // FOC计算 20KHZ
 #endif
 
-#ifdef OPENLOOP
-    static uint8_t div = 0;
-    div++;
-    if (div >= 5)
-    {
-      div = 0;
-      FOC_OpenLoop_Update();
-    }
+#ifdef OPENLOOP // 40KHz
+    FOC_OpenLoop_Update();
 #endif
   }
 

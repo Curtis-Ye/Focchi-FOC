@@ -53,8 +53,8 @@ static int16_t uq_from_float(float uq)
 void position_control_init(void)
 {
     PID_Init(&pos_pid,
-             /*Kp*/ 250.0f,
-             /*Ki*/ 1.0f,
+             /*Kp*/ 100.0f,
+             /*Ki*/ 0.0f,
              /*Kd*/ 800.0f,
              /*max_output*/ UQ_MAX,
              /*min_output*/ -UQ_MAX,

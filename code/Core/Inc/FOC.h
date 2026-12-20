@@ -1,5 +1,5 @@
-#ifndef __FOC_H
-#define __FOC_H
+#ifndef __FOC_H__
+#define __FOC_H__
 
 #include "stdint.h"
 #include "tim.h"
@@ -29,6 +29,29 @@ typedef enum
     v6,
     error
 } sector;
+
+typedef struct
+{
+    int32_t u1;
+    int32_t u2;
+    int32_t u3;
+
+    int16_t U_alpha;
+    int16_t U_beta;
+
+    int32_t X;
+    int32_t Y;
+    int32_t Z;
+
+    int32_t T1;
+    int32_t T2;
+
+    int32_t Ta;
+    int32_t Tb;
+    int32_t Tc;
+
+    uint8_t VecSector;
+} M_SVPWM;
 
 typedef struct
 {

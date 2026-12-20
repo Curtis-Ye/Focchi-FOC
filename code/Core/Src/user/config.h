@@ -1,7 +1,10 @@
 #ifndef __CONFIG_H__
 #define __CONFIG_H__
 
+#include "main.h"
+
 /**   GPIO Configuration
+ *
     PB10     ------> I2C2_SCL
     PB11     ------> I2C2_SDA
 
@@ -24,17 +27,19 @@
     PA5      ------> KEY2
 */
 
-#define SPWM
-// #define SVPWM
+/*----工作模式选择：开环/闭环----*/
+// #define OPENLOOP
+#define CLOSELOOP
 
-/* 工作模式选择：开环/闭环 */
-#define OPENLOOP
-// #define CLOSELOOP
+/*----三种模式：普通SPWM，经典SVPWM，进阶SVPWM。只能开启其中一个模式!----*/
+// #define SPWM
+// #define SVPWM_CLASSIC
+#define SVPWM_ADVANCED
 
 #define POLE_PAIRS 7 // 电机极对数
 
-#define FOC_CALL_FREQ 10000.0f // 10kHz
-#define open_loop_Uq 10000
+#define FOC_OPENLOOP_FREQ 20000.0f // 开环模式控制频率20kHz
+#define OPEN_LOOP_UQ 10000         // 开环控制Uq
 
 #define SPEED_CNT 2
 #define POSITION_CNT 4
@@ -46,5 +51,7 @@
 /* 速度环调试期限幅：先压到约 10% 满幅，避免反馈噪声把 Uq 顶到满幅翻转、
    让电机啸叫或驱动过流。稳定后再逐步放开；只作用于速度环，不影响位置环。 */
 #define VEL_UQ_MAX 12000.0f
+
+#define CURRENT_MODE POSITION // 当前电机运行模式。可选项：POSITION位置模式，VELOCITY速度模式，TORQUE力矩模式
 
 #endif

@@ -44,8 +44,10 @@ extern "C"
     typedef enum Mode
     {
         POSITION,
-        SPEED
+        VELOCITY,
+        TORQUE
     } Mode;
+
     extern uint8_t current_mode;
     extern volatile float usart_data;
     extern volatile float g_velocity;
