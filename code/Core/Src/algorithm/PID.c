@@ -1,6 +1,19 @@
 #include "PID.h"
 
-void PID_Init(PID *pid, float Kp, float Ki, float Kd, float max_output, float min_output, float integral_limit)
+static inline float limit_sat(float Uint, float U_max, float U_min)
+{
+    float Uout;
+
+    if (Uint <= U_min)
+        Uout = U_min;
+    else if (Uint >= U_max)
+        Uout = U_max;
+    else
+        Uout = Uint;
+    return Uout;
+}
+
+void PID_init(PID *pid, float Kp, float Ki, float Kd, float max_output, float min_output, float integral_limit)
 {
     pid->Kp = Kp;
     pid->Ki = Ki;
@@ -9,15 +22,33 @@ void PID_Init(PID *pid, float Kp, float Ki, float Kd, float max_output, float mi
     pid->min_output = min_output;
     pid->integral_limit = integral_limit;
 
-    PID_Reset(pid);
+    PID_reset(pid);
 }
 
-void PID_Reset(PID *pid)
+static inline void PID_reset(PID *pid)
 {
     pid->output = 0.0f;
     pid->last_error = 0.0f;
     pid->current_error = 0.0f;
     pid->sum_error = 0.0f;
+}
+
+void PI_init(PI_Controller *pi, float Kp, float Ki, float max_output, float min_output, float max_integral, float min_integral)
+{
+    pi->Kp = Kp;
+    pi->Ki = Ki;
+    pi->max_output = max_output;
+    pi->min_output = min_output;
+    pi->max_integral = max_integral;
+    pi->min_integral = min_integral;
+
+    PI_reset(pi);
+}
+
+static inline void PI_reset(PI_Controller *pi)
+{
+    pi->output = 0.0f;
+    pi->intergral = 0.0f;
 }
 
 /* 核心：以"误差"为输入。
@@ -60,4 +91,17 @@ float PID_calculate_error(PID *pid, float error)
 float PID_calculate(PID *pid, float current_value, float target_value)
 {
     return PID_calculate_error(pid, target_value - current_value);
+}
+
+void PI_control(PI_Controller *pi)
+{
+    pi->error = pi->target_value - pi->current_value;
+    pi->intergral += pi->Ki * pi->error * TS;
+    if (pi->intergral > pi->max_integral)
+        pi->intergral = pi->max_integral;
+    if (pi->intergral < pi->min_integral)
+        pi->intergral = pi->min_integral;
+
+    float temp = pi->Kp * pi->error + pi->intergral;
+    pi->output = limit_sat(temp, pi->max_output, pi->min_output);
 }

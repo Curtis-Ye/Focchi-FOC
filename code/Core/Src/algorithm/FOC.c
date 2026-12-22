@@ -1401,6 +1401,10 @@ static void SPWM_generate_pwm(int16_t U_alpha, int16_t U_beta)
 
 #ifdef SVPWM_ADVANCED
 
+/*
+    本方法的本质是利用线电压差构造三个投影向量，利用目标电压在三个方向上的投影判断所处扇区。
+    PWM生成的本质是Ma/Vdc
+*/
 static void SVPWM_generate_pwm(M_SVPWM *pv)
 {
     // 三个相隔 60 度的投影。

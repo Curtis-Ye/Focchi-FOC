@@ -1,10 +1,9 @@
 #include "control.h"
 
 /* ============================ 全局量 ============================ */
-/* 都放在这里，方便调试器直接观察 */
 
 PID pos_pid;
-PID vel_pid;
+PI_Controller pi;
 
 volatile float g_elec_angle = 0.0f; /* 换算后的电角度，0 ~ 360 */
 float pid_error = 0.0f;             /* 归一化后的角度误差，调试用 */
@@ -52,7 +51,7 @@ static int16_t uq_from_float(float uq)
    积分和微分项永久失效。 */
 void position_control_init(void)
 {
-    PID_Init(&pos_pid,
+    PID_init(&pos_pid,
              /*Kp*/ 100.0f,
              /*Ki*/ 0.0f,
              /*Kd*/ 800.0f,
@@ -111,24 +110,21 @@ float get_velocity(void)
     D很少用，因为会放大编码器速度测量噪声。 */
 void velocity_control_init(void)
 {
-    /* Kp=1000 时饱和阈值只有 30 °/s，必然形成极限环振荡，所以先降下来。
-       当前为纯 P（Ki=0），用于先验证环路是否稳定；
-       确认平稳后再按 0.2~0.5 的步长慢慢加 Ki 消稳态误差。
-       PI 已改为按 100 Hz（测速窗口）计算，积分不再按 2 kHz 累加。 */
-    PID_Init(&vel_pid,
-             /*Kp*/ 0.0f,
-             /*Ki*/ 0.0f,
-             /*Kd*/ 0.0f,
-             /*max_output*/ VEL_UQ_MAX,
-             /*min_output*/ -VEL_UQ_MAX,
-             /*integral_limit*/ 20000.0f);
+    PI_init(&pi,
+            /*Kp*/ 0.0f,
+            /*Ki*/ 0.0f,
+            /*max_output*/ VEL_UQ_MAX,
+            /*min_output*/ -VEL_UQ_MAX,
+            /*max_integral*/ 20000.0f,
+            /*min_integral*/ -20000.0f);
 }
 
 void velocity_control(float target_velocity)
 {
-    g_velocity = get_velocity();
-    pid_error = target_velocity - g_velocity;
-    pid_output = PID_calculate_error(&vel_pid, pid_error);
+    pi.current_value = get_velocity();
+    pi.target_value = target_velocity;
+    PI_control(&pi);
+    pid_output = pi.output;
 
     /* pid_output 是 PID 原始输出，uq_out 是乘了方向符号后的实际输出，
    两者符号可能相反，看调试窗口时别混淆。 */
