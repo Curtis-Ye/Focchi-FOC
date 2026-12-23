@@ -5,6 +5,9 @@
 
 /**   GPIO Configuration
  *
+    PB6      ------> I2C1_SCL
+    PB7      ------> I2C1_SDA
+
     PB10     ------> I2C2_SCL
     PB11     ------> I2C2_SDA
 
@@ -19,9 +22,9 @@
     PB0      ------> ADC1_IN8
     PB1      ------> ADC1_IN9
 
-    PA15     ------> DRV8313 EN
+    PA15     ------> DRV8313 EN 使能驱动(默认)
 
-    PA1      ------> LED
+    PA1      ------> LED 烧录成功后默认点亮，用于指示程序是否成功运行
 
     PA4      ------> KEY1
     PA5      ------> KEY2

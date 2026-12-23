@@ -113,7 +113,7 @@ int main(void)
   HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_2);
   HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_3);
 
-  encoder_zeroing();
+  encoder_zeroing(); // 编码器校准
 
   HAL_TIM_Base_Start_IT(&htim1); // 启动定时器中断
   HAL_TIM_Base_Start_IT(&htim2);
