@@ -25,7 +25,7 @@ void PID_init(PID *pid, float Kp, float Ki, float Kd, float max_output, float mi
     PID_reset(pid);
 }
 
-static inline void PID_reset(PID *pid)
+void PID_reset(PID *pid)
 {
     pid->output = 0.0f;
     pid->last_error = 0.0f;
@@ -45,7 +45,7 @@ void PI_init(PI_Controller *pi, float Kp, float Ki, float max_output, float min_
     PI_reset(pi);
 }
 
-static inline void PI_reset(PI_Controller *pi)
+void PI_reset(PI_Controller *pi)
 {
     pi->output = 0.0f;
     pi->intergral = 0.0f;

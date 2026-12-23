@@ -22,22 +22,26 @@
     PB0      ------> ADC1_IN8
     PB1      ------> ADC1_IN9
 
-    PA15     ------> DRV8313 EN 使能驱动(默认)
+    PA15     ------> DRV8313 EN 驱动默认使能
 
-    PA1      ------> LED 烧录成功后默认点亮，用于指示程序是否成功运行
+    PA1      ------> LED 烧录成功后默认点亮，用于指示程序是否成功烧录运行
 
     PA4      ------> KEY1
     PA5      ------> KEY2
 */
 
 /*----工作模式选择：开环/闭环----*/
+
 // #define OPENLOOP
 #define CLOSELOOP
 
 /*----三种模式：普通SPWM，经典SVPWM，进阶SVPWM。只能开启其中一个模式!----*/
+
 // #define SPWM
 // #define SVPWM_CLASSIC
 #define SVPWM_ADVANCED
+
+#define CURRENT_MODE POSITION // 当前电机运行模式。可选项：POSITION位置模式，VELOCITY速度模式，TORQUE力矩模式
 
 #define POLE_PAIRS 7 // 电机极对数
 
@@ -47,14 +51,13 @@
 #define SPEED_CNT 2
 #define POSITION_CNT 4
 
-/* Uq 上限。满幅 32767 会让占空比顶到 99.9%，自举电容来不及充电，
-   所以留余量把峰值占空比压到 96% 以下。 */
-#define UQ_MAX 30000.0f
+#define UQ_MAX 30000.0f // Uq 上限。满幅 32767 会让占空比顶到 99.9%，自举电容来不及充电
 
-/* 速度环调试期限幅：先压到约 10% 满幅，避免反馈噪声把 Uq 顶到满幅翻转、
-   让电机啸叫或驱动过流。稳定后再逐步放开；只作用于速度环，不影响位置环。 */
-#define VEL_UQ_MAX 12000.0f
+#define POS_UQ_MAX 30000.0f // 位置环Uq限幅
 
-#define CURRENT_MODE POSITION // 当前电机运行模式。可选项：POSITION位置模式，VELOCITY速度模式，TORQUE力矩模式
+#define VEL_UQ_MAX 12000.0f // 速度环Uq限幅
+
+#define KEY1 GPIO_PIN_4 // 用户自定义按键，根据实际引脚配置
+#define KEY2 GPIO_PIN_5
 
 #endif

@@ -45,5 +45,6 @@ float PID_calculate_error(PID *pid, float error);
 void PID_init(PID *pid, float Kp, float Ki, float Kd, float max_output, float min_output, float integral_limit);
 void PID_reset(PID *pid);
 void PI_control(PI_Controller *pi);
+void PI_reset(PI_Controller *pi);
 void PI_init(PI_Controller *pi, float Kp, float Ki, float max_output, float min_output, float max_integral, float min_integral);
 #endif
