@@ -12,5 +12,11 @@ typedef enum
         up
 } KeyStatus;
 
+typedef enum
+{
+        velocity,
+        position
+} CurrentMode;
+
 uint8_t get_key_status(uint16_t GPIO_PIN);
 #endif

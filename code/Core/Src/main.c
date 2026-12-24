@@ -51,7 +51,6 @@
 extern uint8_t rx_data;
 volatile float usart_data = 0.0;  // 从串口获取的数据
 volatile float g_velocity = 0.0f; // 速度观测值（度/s），调试用
-// uint8_t current_mode = POSITION;
 
 float time_us = 0.0f;
 /* USER CODE END PV */

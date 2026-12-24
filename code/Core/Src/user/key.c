@@ -3,6 +3,8 @@
 uint8_t key1_status;
 uint8_t key2_status;
 
+uint8_t current_mode;
+
 uint8_t get_key_status(uint16_t GPIO_PIN)
 {
         GPIO_PinState state = HAL_GPIO_ReadPin(GPIOA, GPIO_PIN);
