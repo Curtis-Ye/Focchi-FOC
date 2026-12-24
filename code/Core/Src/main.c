@@ -49,8 +49,7 @@
 
 /* USER CODE BEGIN PV */
 extern uint8_t rx_data;
-volatile float usart_data = 0.0;  // 从串口获取的数据
-volatile float g_velocity = 0.0f; // 速度观测值（度/s），调试用
+volatile float usart_data = 0.0; // 从串口获取的数据
 
 float time_us = 0.0f;
 /* USER CODE END PV */
@@ -91,6 +90,8 @@ int main(void)
 
   /* USER CODE BEGIN SysInit */
   Sys_init();
+  i2c_bus_unlock(); // 解锁总线避免死锁
+
   /* DWT 周期计数器：给 I2C 回调里的测速当时间戳（72 MHz，不连调试器也能跑） */
   CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
   DWT->CYCCNT = 0U;

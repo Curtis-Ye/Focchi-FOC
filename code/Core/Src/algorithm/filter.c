@@ -5,7 +5,7 @@ float low_pass_filter(float Ts, float tau, float input)
 {
     static float output = 0.0f;
 
-    float alpha = Ts / tau;
+    float alpha = Ts / (Ts + tau);
 
     output = output + alpha * (input - output);
 

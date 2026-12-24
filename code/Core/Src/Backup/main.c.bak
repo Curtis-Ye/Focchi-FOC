@@ -19,7 +19,6 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "adc.h"
-#include "can.h"
 #include "i2c.h"
 #include "tim.h"
 #include "usart.h"
@@ -52,7 +51,6 @@
 extern uint8_t rx_data;
 volatile float usart_data = 0.0;  // 从串口获取的数据
 volatile float g_velocity = 0.0f; // 速度观测值（度/s），调试用
-uint8_t current_mode = POSITION;
 
 float time_us = 0.0f;
 /* USER CODE END PV */
@@ -101,7 +99,6 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
-  // MX_CAN_Init();
   MX_I2C1_Init();
   MX_TIM1_Init();
   MX_USART2_UART_Init();
@@ -115,7 +112,7 @@ int main(void)
   HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_2);
   HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_3);
 
-  encoder_zeroing();
+  encoder_zeroing(); // 编码器校准
 
   HAL_TIM_Base_Start_IT(&htim1); // 启动定时器中断
   HAL_TIM_Base_Start_IT(&htim2);

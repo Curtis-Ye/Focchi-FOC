@@ -57,7 +57,6 @@ static unsigned char systick_counter = 0;
 /* External variables --------------------------------------------------------*/
 extern PCD_HandleTypeDef hpcd_USB_FS;
 extern ADC_HandleTypeDef hadc1;
-extern CAN_HandleTypeDef hcan;
 extern I2C_HandleTypeDef hi2c1;
 extern TIM_HandleTypeDef htim1;
 extern TIM_HandleTypeDef htim2;
@@ -328,7 +327,8 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
   if (htim->Instance == TIM1) // 20KHz
   {
 
-    if (current_mode == POSITION)
+#ifdef CLOSELOOP
+    if (CURRENT_MODE == POSITION)
     {
       static uint8_t position_cal_time = 0;
       if (++position_cal_time >= 4)
@@ -338,14 +338,16 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
       }
     }
 
-    static uint8_t vel_div = 0;
-    vel_div++;
-
-    if (vel_div >= 20) // 速度环 1KHz
+    if (CURRENT_MODE == VELOCITY)
     {
-      vel_div = 0;
-      if (current_mode == SPEED)
+      static uint8_t vel_div = 0;
+      vel_div++;
+
+      if (vel_div >= 20) // 速度环 1KHz
+      {
+        vel_div = 0;
         velocity_control(test_velocity);
+      }
     }
 
     g_elec_angle = (g_current_angle - g_machine_angle_offset) * (float)POLE_PAIRS;
@@ -354,6 +356,11 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
     while (g_elec_angle < 0.0f)
       g_elec_angle += 360.0f;
     FOC_control(g_elec_angle, g_uq_out); // FOC计算 20KHZ
+#endif
+
+#ifdef OPENLOOP // 40KHz
+    FOC_OpenLoop_Update();
+#endif
   }
 
   else if (htim->Instance == TIM2) // 定时器2中断中调用I2C1中断读取 8KHz

@@ -50,7 +50,7 @@ static void i2c_short_delay(void)
    这时主机连 START 都发不出来，BUSY 标志会一直卡住。
    办法是用 GPIO 手动打 9 个 SCL 脉冲，把从机的移位寄存器走完，逼它释放 SDA。
    ★ 必须在 HAL_I2C_DeInit() 之后调用，否则 PB6/PB7 还握在 I2C 外设手里。 */
-static void i2c_bus_unlock(void)
+void i2c_bus_unlock(void)
 {
     GPIO_InitTypeDef gpio = {0};
 

@@ -2,7 +2,7 @@
 
 /* ============================ 全局量 ============================ */
 
-PID pos_pid;
+PID_Controller pos_pid;
 PI_Controller pi;
 
 volatile float g_elec_angle = 0.0f; /* 换算后的电角度，0 ~ 360 */
@@ -46,15 +46,14 @@ static int16_t uq_from_float(float uq)
 
 /* ============================ 对外接口 ============================ */
 
-/* PID 只在启动时初始化一次。
-   放在 position_control() 里会导致每个周期都清零 sum_error / last_error，
-   积分和微分项永久失效。 */
+/*---- PID 只在启动时初始化一次。----*/
 void position_control_init(void)
 {
     PID_init(&pos_pid,
-             /*Kp*/ 100.0f,
+             /*Kp*/ 0.0f,
              /*Ki*/ 0.0f,
-             /*Kd*/ 800.0f,
+             /*Kd*/ 0.0f,
+             /*Ts*/ 0.0002f,
              /*max_output*/ UQ_MAX,
              /*min_output*/ -UQ_MAX,
              /*integral_limit*/ 1000.0f);
@@ -64,7 +63,9 @@ void position_control(float target_angle)
 {
     /* 位置环：误差先归一化，再交给 PID */
     pid_error = angle_error(target_angle, g_current_angle);
-    pid_output = PID_calculate_error(&pos_pid, pid_error);
+    pos_pid.current_error = pid_error;
+
+    pid_output = PID_calculate_error(&pos_pid);
 
     /* 力矩方向与 Uq 符号的对应关系是硬件属性，位置环同样要乘 */
     g_uq_out = uq_from_float(pid_output * (float)uq_sign);
@@ -75,31 +76,33 @@ float get_velocity(void)
     static float vel_filt = 0.0f;
     static uint8_t vel_inited = 0;
     static uint32_t last = 0;
-    uint32_t now = 0;
+    uint32_t now = DWT->CYCCNT;
+    float angle = g_current_angle; /* 单次快照，避免被 0 级 I2C1_EV 抢占导致两次读值不一致 */
 
     if (!vel_inited)
     {
         vel_inited = 1;
-        g_last_angle = g_current_angle;
+        g_last_angle = angle;
         delta_angle = 0.0f;
-        now = DWT->CYCCNT;
     }
-
     else
     {
-        now = DWT->CYCCNT;
-        float d = g_current_angle - g_last_angle;
+        float d = angle - g_last_angle;
         if (d > 180.0f)
             d -= 360.0f;
         else if (d <= -180.0f)
             d += 360.0f;
 
-        g_last_angle = g_current_angle;
+        g_last_angle = angle;
         delta_angle = d;
-        float dt = (now - last) / 72000000.0f;
+        float dt = (float)(now - last) * (1.0f / 72000000.0f);
 
-        float v_raw = d / dt; /* 度/s */
-        vel_filt = low_pass_filter(3, 10, v_raw);
+        if (dt > 1e-6f)
+        {
+            float v_raw = d / dt; /* 度/s */
+            /* 采样周期 4 ms（250 Hz），时间常数 tau = 25 ms，截止频率约 6.4 Hz */
+            vel_filt = low_pass_filter(0.004f, 0.025f, v_raw);
+        }
     }
 
     last = now;
@@ -113,10 +116,11 @@ void velocity_control_init(void)
     PI_init(&pi,
             /*Kp*/ 0.0f,
             /*Ki*/ 0.0f,
+            /*Ts*/ 0.004f,
             /*max_output*/ VEL_UQ_MAX,
             /*min_output*/ -VEL_UQ_MAX,
-            /*max_integral*/ 20000.0f,
-            /*min_integral*/ -20000.0f);
+            /*max_integral*/ 12000.0f,
+            /*min_integral*/ -12000.0f);
 }
 
 void velocity_control(float target_velocity)

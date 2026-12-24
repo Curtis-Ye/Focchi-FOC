@@ -35,6 +35,7 @@ extern "C"
 #include "init.h"
 #include "control.h"
 #include "config.h"
+#include "key.h"
 
     /* USER CODE END Includes */
 
@@ -49,7 +50,6 @@ extern "C"
     } Mode;
 
     extern volatile float usart_data;
-    extern volatile float g_velocity;
     extern int16_t g_uq_out;
     extern float test_velocity;
     /* USER CODE END ET */
@@ -67,11 +67,21 @@ extern "C"
     /* Exported functions prototypes ---------------------------------------------*/
     void Error_Handler(void);
 
-    /* USER CODE BEGIN EFP */
+/* USER CODE BEGIN EFP */
 
-    /* USER CODE END EFP */
+/* USER CODE END EFP */
 
-    /* Private defines -----------------------------------------------------------*/
+/* Private defines -----------------------------------------------------------*/
+#define LED_Pin GPIO_PIN_1
+#define LED_GPIO_Port GPIOA
+#define KEY1_Pin GPIO_PIN_4
+#define KEY1_GPIO_Port GPIOA
+#define KEY1_EXTI_IRQn EXTI4_IRQn
+#define KEY2_Pin GPIO_PIN_5
+#define KEY2_GPIO_Port GPIOA
+#define KEY2_EXTI_IRQn EXTI9_5_IRQn
+#define EN_Pin GPIO_PIN_15
+#define EN_GPIO_Port GPIOA
 
     /* USER CODE BEGIN Private defines */
 

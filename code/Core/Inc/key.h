@@ -5,6 +5,7 @@
 
 extern uint8_t key1_status;
 extern uint8_t key2_status;
+extern uint8_t current_mode;
 
 typedef enum
 {

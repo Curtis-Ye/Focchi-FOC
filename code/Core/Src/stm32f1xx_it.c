@@ -210,6 +210,20 @@ void SysTick_Handler(void)
 /******************************************************************************/
 
 /**
+ * @brief This function handles EXTI line4 interrupt.
+ */
+void EXTI4_IRQHandler(void)
+{
+  /* USER CODE BEGIN EXTI4_IRQn 0 */
+
+  /* USER CODE END EXTI4_IRQn 0 */
+  HAL_GPIO_EXTI_IRQHandler(KEY1_Pin);
+  /* USER CODE BEGIN EXTI4_IRQn 1 */
+
+  /* USER CODE END EXTI4_IRQn 1 */
+}
+
+/**
  * @brief This function handles ADC1 and ADC2 global interrupts.
  */
 void ADC1_2_IRQHandler(void)
@@ -235,6 +249,20 @@ void USB_LP_CAN1_RX0_IRQHandler(void)
   /* USER CODE BEGIN USB_LP_CAN1_RX0_IRQn 1 */
 
   /* USER CODE END USB_LP_CAN1_RX0_IRQn 1 */
+}
+
+/**
+ * @brief This function handles EXTI line[9:5] interrupts.
+ */
+void EXTI9_5_IRQHandler(void)
+{
+  /* USER CODE BEGIN EXTI9_5_IRQn 0 */
+
+  /* USER CODE END EXTI9_5_IRQn 0 */
+  HAL_GPIO_EXTI_IRQHandler(KEY2_Pin);
+  /* USER CODE BEGIN EXTI9_5_IRQn 1 */
+
+  /* USER CODE END EXTI9_5_IRQn 1 */
 }
 
 /**
@@ -322,28 +350,30 @@ void USART2_IRQHandler(void)
 }
 
 /* USER CODE BEGIN 1 */
+
+// 定时器中断回调函数
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
   if (htim->Instance == TIM1) // 20KHz
   {
 
 #ifdef CLOSELOOP
-    if (CURRENT_MODE == POSITION)
+    if (current_mode == POSITION)
     {
       static uint8_t position_cal_time = 0;
       if (++position_cal_time >= 4)
       {
         position_cal_time = 0;
-        position_control(0.0); // 5KHz
+        position_control(10.0); // 5KHz
       }
     }
 
-    if (CURRENT_MODE == VELOCITY)
+    if (current_mode == VELOCITY)
     {
       static uint8_t vel_div = 0;
       vel_div++;
 
-      if (vel_div >= 20) // 速度环 1KHz
+      if (vel_div >= 80) // 速度环与测速窗口 250Hz（4ms）
       {
         vel_div = 0;
         velocity_control(test_velocity);
@@ -363,18 +393,31 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 #endif
   }
 
-  else if (htim->Instance == TIM2) // 定时器2中断中调用I2C1中断读取 8KHz
+  else if (htim->Instance == TIM2) // 定时器2中断中调用I2C1中断读取 4KHz
   {
     if (HAL_I2C_GetState(&hi2c1) == HAL_I2C_STATE_READY)
     {
       HAL_I2C_Mem_Read_IT(
           &hi2c1,
           AS5600_I2C_ADDR,
-          0x0E,
+          AS5600_REG_ANGLE_H,
           I2C_MEMADD_SIZE_8BIT,
           (uint8_t *)angle_data,
           2);
     }
+  }
+}
+
+// 按键中断回调函数
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+{
+  if (GPIO_Pin == GPIO_PIN_4)
+  {
+    // PA4 按键触发中断
+  }
+  else if (GPIO_Pin == GPIO_PIN_5)
+  {
+    // PA4 按键触发中断
   }
 }
 /* USER CODE END 1 */

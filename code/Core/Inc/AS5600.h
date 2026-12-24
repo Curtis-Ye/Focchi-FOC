@@ -59,6 +59,7 @@ uint16_t AS5600_ReadRawAngle(void);
 float AS5600_ReadAngle(void);
 HAL_StatusTypeDef AS5600_Probe(uint8_t addr_7bit);
 void AS5600_ReadDiagnostics(void);
+void i2c_bus_unlock(void);
 void AS5600_I2C_Recover(void); /* 外设复位 + 总线解锁，手动调用也行 */
 void encoder_zeroing(void);
 void encoder_task(void);
