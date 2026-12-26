@@ -3,14 +3,13 @@
 /* ============================ 全局量 ============================ */
 
 PID_Controller pos_pid;
-PI_Controller pi;
+PI_Controller vel_pi;
 
 volatile float g_elec_angle = 0.0f; /* 换算后的电角度，0 ~ 360 */
-float pid_error = 0.0f;             /* 归一化后的角度误差，调试用 */
-float pid_output = 0.0f;            /* PID 输出（float），调试用 */
 volatile float delta_angle = 0.0f;  /* 窗口内累计角度差（度/VEL_DIV 周期），调试用 */
-int16_t g_uq_out = 0;               /* 最终送给 FOC 的 Uq，调试用 */
-float test_velocity = 0;            /* 调试速度 */
+volatile float pid_error = 0.0f;
+int16_t g_uq_out = 0;
+float test_velocity = 0; /* 调试速度 */
 
 /* Uq 输出方向符号：1 或 -1，调试器可实时改。 */
 volatile int8_t uq_sign = 1;
@@ -62,10 +61,10 @@ void position_control_init(void)
 void position_control(float target_angle)
 {
     /* 位置环：误差先归一化，再交给 PID */
-    pid_error = angle_error(target_angle, g_current_angle);
+    pid_error = angle_error(target_angle, g_current_angle); // 其中g_current_angle变量由编码器读取，定义在编码器驱动文件内。
     pos_pid.current_error = pid_error;
 
-    pid_output = PID_calculate_error(&pos_pid);
+    float pid_output = PID_calculate_error(&pos_pid);
 
     /* 力矩方向与 Uq 符号的对应关系是硬件属性，位置环同样要乘 */
     g_uq_out = uq_from_float(pid_output * (float)uq_sign);
@@ -113,7 +112,7 @@ float get_velocity(void)
     D很少用，因为会放大编码器速度测量噪声。 */
 void velocity_control_init(void)
 {
-    PI_init(&pi,
+    PI_init(&vel_pi,
             /*Kp*/ 0.0f,
             /*Ki*/ 0.0f,
             /*Ts*/ 0.004f,
@@ -125,10 +124,10 @@ void velocity_control_init(void)
 
 void velocity_control(float target_velocity)
 {
-    pi.current_value = get_velocity();
-    pi.target_value = target_velocity;
-    PI_control(&pi);
-    pid_output = pi.output;
+    vel_pi.current_value = get_velocity();
+    vel_pi.target_value = target_velocity;
+    PI_control(&vel_pi);
+    float pid_output = vel_pi.output;
 
     /* pid_output 是 PID 原始输出，uq_out 是乘了方向符号后的实际输出，
    两者符号可能相反，看调试窗口时别混淆。 */

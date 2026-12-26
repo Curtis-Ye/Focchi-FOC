@@ -2,7 +2,7 @@
 #include "FOC.h"
 
 /* 占空比满量程直接取 TIM1 的 ARR，避免 tim.c 与本文件两处硬编码不一致 */
-#define ARR ((int32_t)htim1.Init.Period)
+#define ARR ((int32_t)FOC_TIM.Init.Period)
 
 /*
     int16_t 由1个符号位和15个bit组成
@@ -1344,9 +1344,9 @@ static void SVPWM_generate_pwm_classic(uint8_t sector, int32_t T1, int32_t T2)
         ccrC = ARR;
 
     // 写入 TIM1
-    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, ccrA);
-    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2, ccrB);
-    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_3, ccrC);
+    __HAL_TIM_SET_COMPARE(&FOC_TIM, TIM_CHANNEL_1, ccrA);
+    __HAL_TIM_SET_COMPARE(&FOC_TIM, TIM_CHANNEL_2, ccrB);
+    __HAL_TIM_SET_COMPARE(&FOC_TIM, TIM_CHANNEL_3, ccrC);
 }
 
 #endif
@@ -1392,9 +1392,9 @@ static void SPWM_generate_pwm(int16_t U_alpha, int16_t U_beta)
     if (duty.dutyC > ARR)
         duty.dutyC = ARR;
 
-    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, duty.dutyA);
-    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2, duty.dutyB);
-    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_3, duty.dutyC);
+    __HAL_TIM_SET_COMPARE(&FOC_TIM, TIM_CHANNEL_1, duty.dutyA);
+    __HAL_TIM_SET_COMPARE(&FOC_TIM, TIM_CHANNEL_2, duty.dutyB);
+    __HAL_TIM_SET_COMPARE(&FOC_TIM, TIM_CHANNEL_3, duty.dutyC);
 }
 
 #endif
@@ -1462,16 +1462,16 @@ static void SVPWM_generate_pwm(M_SVPWM *pv)
     if (duty.dutyC > ARR)
         duty.dutyC = ARR;
 
-    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, duty.dutyA);
-    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2, duty.dutyB);
-    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_3, duty.dutyC);
+    __HAL_TIM_SET_COMPARE(&FOC_TIM, TIM_CHANNEL_1, duty.dutyA);
+    __HAL_TIM_SET_COMPARE(&FOC_TIM, TIM_CHANNEL_2, duty.dutyB);
+    __HAL_TIM_SET_COMPARE(&FOC_TIM, TIM_CHANNEL_3, duty.dutyC);
 }
 
 #endif
 // FOC控制
 void FOC_control(float current_angle, int16_t Uq)
 {
-    uint16_t Angle = angle_reverse(current_angle); // 角度转化Q15对应值
+    uint16_t Angle = angle_reverse(current_angle); // 角度转化Q15对应值，电角度
 
     ElectricAngle electricangle;
     electricangle = park_inverse(Angle, Uq, 0);

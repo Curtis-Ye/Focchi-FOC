@@ -17,11 +17,6 @@ volatile uint32_t AS5600_FailCount = 0;    /* 累计失败次数 */
 volatile uint32_t AS5600_ConsecFail = 0;   /* 连续失败次数（成功即清零） */
 volatile uint32_t AS5600_RecoverCount = 0; /* 触发总线恢复的次数 */
 
-/* ==================== 磁场诊断 ==================== */
-volatile uint8_t AS5600_Status = 0;
-volatile uint8_t AS5600_Agc = 0;
-volatile uint16_t AS5600_Magnitude = 0;
-
 /* ==================== 参数 ==================== */
 volatile uint32_t g_angle_updates = 0;     /* 编码器成功采样次数，用来看数据新鲜度 */
 volatile uint32_t g_angle_errors = 0;      /* I2C 失败次数 */
@@ -154,23 +149,6 @@ float AS5600_ReadAngle(void)
 HAL_StatusTypeDef AS5600_Probe(uint8_t addr_7bit)
 {
     return HAL_I2C_IsDeviceReady(&hi2c1, (uint16_t)(addr_7bit << 1), 3, 100);
-}
-
-/* 读磁场诊断寄存器。角度范围不对时，这三个值能直接说明是磁场的问题还是机械的问题。
-   期望值：Status == 0x20（MD=1, ML=0, MH=0）、Agc 落在量程中段、Magnitude 明显偏离 0 */
-void AS5600_ReadDiagnostics(void)
-{
-    uint8_t b;
-    uint8_t m[2];
-
-    if (HAL_I2C_Mem_Read(&hi2c1, AS5600_I2C_ADDR, 0x0B, I2C_MEMADD_SIZE_8BIT, &b, 1, 100) == HAL_OK)
-        AS5600_Status = b;
-
-    if (HAL_I2C_Mem_Read(&hi2c1, AS5600_I2C_ADDR, 0x1A, I2C_MEMADD_SIZE_8BIT, &b, 1, 100) == HAL_OK)
-        AS5600_Agc = b;
-
-    if (HAL_I2C_Mem_Read(&hi2c1, AS5600_I2C_ADDR, 0x1B, I2C_MEMADD_SIZE_8BIT, m, 2, 100) == HAL_OK)
-        AS5600_Magnitude = (uint16_t)((((uint16_t)m[0] << 8) | m[1]) & 0x0FFF);
 }
 
 /* 获取角度偏移量 */

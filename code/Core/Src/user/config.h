@@ -41,12 +41,15 @@
 // #define SVPWM_CLASSIC
 #define SVPWM_ADVANCED
 
+#define FOC_TIM htim1 // 产生调制波的定时器
+
 #define CURRENT_MODE POSITION // 当前电机运行模式。可选项：POSITION位置模式，VELOCITY速度模式，TORQUE力矩模式
 
 #define POLE_PAIRS 7 // 电机极对数
 
 #define FOC_OPENLOOP_FREQ 20000.0f // 开环模式控制频率20kHz
-#define OPEN_LOOP_UQ 10000         // 开环控制Uq
+
+#define OPEN_LOOP_UQ 10000 // 开环控制Uq
 
 #define SPEED_CNT 2
 #define POSITION_CNT 4

@@ -44,9 +44,6 @@ extern volatile uint32_t AS5600_RecoverCount; /* 触发总线恢复的次数 */
 #define AS5600_STATUS_ML 0x10U /* 磁场过弱 */
 #define AS5600_STATUS_MH 0x08U /* 磁场过强 */
 
-extern volatile uint8_t AS5600_Status;     /* 0x0B: bit5=MD, bit4=ML, bit3=MH */
-extern volatile uint8_t AS5600_Agc;        /* 0x1A: 自动增益，3.3V 供电时范围 0..128 */
-extern volatile uint16_t AS5600_Magnitude; /* 0x1B/0x1C: 磁场幅值 0..4095 */
 extern volatile float g_machine_angle_offset;
 extern volatile float g_current_angle;
 extern volatile float g_last_angle;
@@ -58,7 +55,6 @@ extern volatile uint8_t angle_update;
 uint16_t AS5600_ReadRawAngle(void);
 float AS5600_ReadAngle(void);
 HAL_StatusTypeDef AS5600_Probe(uint8_t addr_7bit);
-void AS5600_ReadDiagnostics(void);
 void i2c_bus_unlock(void);
 void AS5600_I2C_Recover(void); /* 外设复位 + 总线解锁，手动调用也行 */
 void encoder_zeroing(void);
