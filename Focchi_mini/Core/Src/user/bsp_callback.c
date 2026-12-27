@@ -10,7 +10,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
                 if (current_mode == POSITION)
                 {
                         static uint8_t position_cal_time = 0;
-                        if (++position_cal_time >= 4)
+                        if (++position_cal_time >= POSITION_CNT)
                         {
                                 position_cal_time = 0;
                                 position_control(10.0); // 5KHz
@@ -22,7 +22,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
                         static uint8_t vel_div = 0;
                         vel_div++;
 
-                        if (vel_div >= 80) // 速度环与测速窗口 250Hz（4ms）
+                        if (vel_div >= SPEED_CNT) // 速度环与测速窗口 250Hz（4ms）
                         {
                                 vel_div = 0;
                                 velocity_control(test_velocity);

@@ -1,4 +1,5 @@
 myfoc\bsp_callback.o: ..\Core\Src\user\bsp_callback.c
+myfoc\bsp_callback.o: ../Core/Inc/bsp_callback.h
 myfoc\bsp_callback.o: ../Core/Inc/main.h
 myfoc\bsp_callback.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h
 myfoc\bsp_callback.o: ../Core/Inc/stm32f1xx_hal_conf.h

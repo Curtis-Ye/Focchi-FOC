@@ -3,7 +3,7 @@
 
 #include "main.h"
 
-/**   GPIO Configuration
+/**   STM32F103CBT6 GPIO Configuration
  *
     PB6      ------> I2C1_SCL
     PB7      ------> I2C1_SDA
@@ -51,8 +51,9 @@
 
 #define OPEN_LOOP_UQ 10000 // 开环控制Uq
 
-#define SPEED_CNT 2
-#define POSITION_CNT 4
+#define SPEED_CNT 80 // 速度环分频系数
+
+#define POSITION_CNT 4 // 位置环分频系数
 
 #define UQ_MAX 30000.0f // Uq 上限。满幅 32767 会让占空比顶到 99.9%，自举电容来不及充电
 
