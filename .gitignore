@@ -1,42 +1,60 @@
 # ===========================================================================
-# Keil MDK-ARM build output (regenerated on every build)
+# Keil MDK-ARM build outputs (regenerated on every build)
 # ===========================================================================
-code/MDK-ARM/myFOC/
-code/MDK-ARM/*.lst
-code/MDK-ARM/*.o
-code/MDK-ARM/*.crf
-code/MDK-ARM/*.d
-code/MDK-ARM/*.axf
-code/MDK-ARM/*.hex
-code/MDK-ARM/*.map
-code/MDK-ARM/*.htm
-code/MDK-ARM/*.lnp
-code/MDK-ARM/*.dep
-code/MDK-ARM/*.sct
-code/MDK-ARM/*.iex
-code/MDK-ARM/*.build_log.htm
-code/MDK-ARM/*.bak
+Focchi/MDK-ARM/Focchi/
+Focchi_mini/MDK-ARM/myFOC/
 
-# Keil RTE components, event recorder stub and local window layout
-code/MDK-ARM/RTE/
-code/MDK-ARM/EventRecorderStub.scvd
-code/MDK-ARM/*.uvguix.*
+*.o
+*.crf
+*.d
+*.axf
+*.hex
+*.bin
+*.elf
+*.map
+*.htm
+*.lnp
+*.dep
+*.sct
+*.iex
+*.lst
+*.__i
+*.build_log.htm
+JLinkLog.txt
+
+# Keil RTE, debug configs, event recorder stub and user-specific GUI layout
+**/MDK-ARM/RTE/
+**/MDK-ARM/DebugConfig/
+**/MDK-ARM/EventRecorderStub.scvd
+*.uvguix.*
+
+# ===========================================================================
+# STM32CubeMX cache and auto-generated backups
+# ===========================================================================
+.mxproject
+**/Core/Inc/Backup/
+**/Core/Src/Backup/
+*.bak
 
 # ===========================================================================
 # Unused CMSIS bundles
-# Not referenced by code/MDK-ARM/myFOC.uvprojx and not used by the sources.
-# STM32CubeMX restores them from the .ioc file when needed.
+# Not referenced by Focchi.uvprojx or myFOC.uvprojx (both only include
+# Drivers/CMSIS/Include and Drivers/CMSIS/Device/ST/*/Include).
+# STM32CubeMX restores them from the .ioc file if ever needed.
 # ===========================================================================
-code/Drivers/CMSIS/DSP/
-code/Drivers/CMSIS/NN/
-code/Drivers/CMSIS/Lib/
-code/Drivers/CMSIS/Core_A/
-code/Drivers/CMSIS/RTOS/
-code/Drivers/CMSIS/RTOS2/
-code/Drivers/CMSIS/docs/
+**/Drivers/CMSIS/Core/
+**/Drivers/CMSIS/Core_A/
+**/Drivers/CMSIS/DAP/
+**/Drivers/CMSIS/DSP/
+**/Drivers/CMSIS/NN/
+**/Drivers/CMSIS/Lib/
+**/Drivers/CMSIS/RTOS/
+**/Drivers/CMSIS/RTOS2/
+**/Drivers/CMSIS/Documentation/
+**/Drivers/CMSIS/docs/
 
 # ===========================================================================
-# Editors / IDE local state
+# Editors / IDE local state (e.g. MDK-ARM/.vscode with local absolute paths)
 # ===========================================================================
 .vscode/
 .idea/
