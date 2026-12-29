@@ -8,9 +8,17 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 
 #ifdef CLOSELOOP
                 g_current_angle = encoder_get_angle(); // 获取当前角度 20KHz
-                static uint8_t div = 0;
 
-                if (++div >= VEL_CAL_CNT) // 获取当前速度 10KHz
+                static uint8_t last_mode = 0xFF;
+                if (current_mode != last_mode) // 模式切换保护处理
+                {
+                        last_mode = current_mode;
+                        PID_reset(&pos_pid);
+                        PI_reset(&vel_pi);
+                        g_uq_out = 0;
+                }
+                static uint8_t div = 0;
+                if (++div >= VEL_CAL_CNT) // 获取当前速度 1KHz
                 {
                         div = 0;
                         g_current_velocity = encoder_get_velocity();

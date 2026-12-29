@@ -3,6 +3,12 @@
 
 #include "main.h"
 
-float low_pass_filter(float Ts, float tau, float input);
+typedef struct
+{
+        float tau;
+        float output;
+} Filter;
+
+float low_pass_filter(Filter *filter, float Ts, float input);
 
 #endif

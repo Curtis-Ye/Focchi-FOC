@@ -1,13 +1,11 @@
 #include "filter.h"
 
 /* Ts为采样周期，tau为时间常数 */
-float low_pass_filter(float Ts, float tau, float input)
+float low_pass_filter(Filter *filter, float Ts, float input)
 {
-    static float output = 0.0f;
+    float alpha = Ts / (Ts + filter->tau);
 
-    float alpha = Ts / (Ts + tau);
+    filter->output = filter->output + alpha * (input - filter->output);
 
-    output = output + alpha * (input - output);
-
-    return output;
+    return filter->output;
 }

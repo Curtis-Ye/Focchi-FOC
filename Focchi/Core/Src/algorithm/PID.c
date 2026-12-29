@@ -49,6 +49,7 @@ void PI_init(PI_Controller *pi, float Kp, float Ki, float Ts, float max_output, 
 
 void PI_reset(PI_Controller *pi)
 {
+    pi->target_value = 0.0f;
     pi->output = 0.0f;
     pi->intergral = 0.0f;
 }
@@ -84,13 +85,17 @@ float PID_calculate_error(PID_Controller *pid)
 void PI_control(PI_Controller *pi)
 {
     pi->error = pi->target_value - pi->current_value;
-    pi->intergral += pi->Ki * pi->error * pi->Ts;
 
-    if (pi->intergral > pi->max_integral)
-        pi->intergral = pi->max_integral;
-    if (pi->intergral < pi->min_integral)
-        pi->intergral = pi->min_integral;
+    float p_term = pi->Kp * pi->error;
+    float next_int = pi->intergral + pi->Ki * pi->error * pi->Ts;
+    float raw_out = p_term + next_int;
 
-    float temp = pi->Kp * pi->error + pi->intergral;
-    pi->output = limit_sat(temp, pi->max_output, pi->min_output);
+    /* 仅在未饱和，或误差能把输出往回拉时才更新积分（抗饱和） */
+    if (!((raw_out > pi->max_output && pi->error > 0.0f) ||
+          (raw_out < pi->min_output && pi->error < 0.0f)))
+    {
+        pi->intergral = limit_sat(next_int, pi->max_integral, pi->min_integral);
+    }
+
+    pi->output = limit_sat(p_term + pi->intergral, pi->max_output, pi->min_output);
 }

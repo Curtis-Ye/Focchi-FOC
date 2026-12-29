@@ -16,17 +16,15 @@
 
 #define FOC_TIM htim1 // 产生调制波的定时器
 
-#define CURRENT_MODE POSITION // 当前电机运行模式。可选项：POSITION位置模式，VELOCITY速度模式，TORQUE力矩模式
-
 #define POLE_PAIRS 10 // 电机极对数
 
 #define FOC_ISR_FREQ 20000.0f // TIM1更新中断频率 20kHz
 
 #define FOC_OPENLOOP_FREQ 20000.0f // 开环模式控制频率20kHz
 
-#define VEL_CAL_CNT 2 // 速度计算分频系数（20kHz / 2 = 10kHz）
+#define VEL_CAL_CNT 20 // 速度计算分频系数（20kHz / 20 = 1kHz）
 
-#define VEL_CAL_FREQ (FOC_ISR_FREQ / (float)VEL_CAL_CNT) // 速度计算频率 10kHz
+#define VEL_CAL_FREQ (FOC_ISR_FREQ / (float)VEL_CAL_CNT) // 速度计算频率 1kHz
 
 #define VELOCITY_CNT 80 // 速度环分频系数
 

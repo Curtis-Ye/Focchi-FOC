@@ -6,10 +6,10 @@ PID_Controller pos_pid;
 PI_Controller vel_pi;
 
 volatile uint8_t current_mode = 0;  /* 当前运行模式 */
-volatile float g_elec_angle = 0.0f; /* 换算后的电角度，0 ~ 360 */
+volatile float g_elec_angle = 0.0f; /* 换算后的电角度，0 ~ 360° */
 volatile float pid_error = 0.0f;
 int16_t g_uq_out = 0;
-float test_velocity = 0; /* 调试速度 */
+volatile float test_velocity = 0; /* 调试速度，单位：RPM */
 
 /* Uq 输出方向符号：1 或 -1，调试器可实时改。 */
 volatile int8_t uq_sign = 1;
@@ -86,12 +86,18 @@ void velocity_control_init(void)
 
 void velocity_control(float target_velocity)
 {
+    const float ramp_step = 2.0f; /* 每 4ms 最多变 2 RPM（加速度 500 RPM/s），可按需改 */
+
+    if (vel_pi.target_value < target_velocity - ramp_step)
+        vel_pi.target_value += ramp_step;
+    else if (vel_pi.target_value > target_velocity + ramp_step)
+        vel_pi.target_value -= ramp_step;
+    else
+        vel_pi.target_value = target_velocity;
+
     vel_pi.current_value = g_current_velocity;
-    vel_pi.target_value = target_velocity;
     PI_control(&vel_pi);
     float pid_output = vel_pi.output;
 
-    /* pid_output 是 PID 原始输出，uq_out 是乘了方向符号后的实际输出，
-   两者符号可能相反，看调试窗口时别混淆。 */
     g_uq_out = uq_from_float(pid_output * (float)uq_sign);
 }
