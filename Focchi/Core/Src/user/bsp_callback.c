@@ -7,7 +7,15 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
         {
 
 #ifdef CLOSELOOP
-                g_current_angle = encoder_get_angle();
+                g_current_angle = encoder_get_angle(); // 获取当前角度 20KHz
+                static uint8_t div = 0;
+
+                if (++div >= VEL_CAL_CNT) // 获取当前速度 10KHz
+                {
+                        div = 0;
+                        g_current_velocity = encoder_get_velocity();
+                }
+
                 if (current_mode == POSITION)
                 {
                         static uint8_t position_cal_time = 0;
@@ -24,7 +32,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
                         static uint8_t vel_div = 0;
                         vel_div++;
 
-                        if (vel_div >= SPEED_CNT) // 速度环与测速窗口 250Hz（4ms）
+                        if (vel_div >= VELOCITY_CNT) // 速度环与测速窗口 250Hz（4ms）
                         {
                                 vel_div = 0;
                                 velocity_control(test_velocity);

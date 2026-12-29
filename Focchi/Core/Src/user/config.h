@@ -3,33 +3,6 @@
 
 #include "main.h"
 
-/**   STM32F103CBT6 GPIO Configuration
- *
-    PB6      ------> I2C1_SCL
-    PB7      ------> I2C1_SDA
-
-    PB10     ------> I2C2_SCL
-    PB11     ------> I2C2_SDA
-
-    PA8      ------> TIM1_CH1
-    PA9      ------> TIM1_CH2
-    PA10     ------> TIM1_CH3
-
-    PA2      ------> USART2_TX
-    PA3      ------> USART2_RX
-
-    PA7      ------> ADC1_IN7
-    PB0      ------> ADC1_IN8
-    PB1      ------> ADC1_IN9
-
-    PA15     ------> DRV8313 EN 驱动默认使能
-
-    PA1      ------> LED 烧录成功后默认点亮，用于指示程序是否成功烧录运行
-
-    PA4      ------> KEY1
-    PA5      ------> KEY2
-*/
-
 /*----工作模式选择：开环/闭环----*/
 
 // #define OPENLOOP
@@ -47,13 +20,23 @@
 
 #define POLE_PAIRS 10 // 电机极对数
 
+#define FOC_ISR_FREQ 20000.0f // TIM1更新中断频率 20kHz
+
 #define FOC_OPENLOOP_FREQ 20000.0f // 开环模式控制频率20kHz
 
-#define OPEN_LOOP_UQ 4000 // 开环控制Uq
+#define VEL_CAL_CNT 2 // 速度计算分频系数（20kHz / 2 = 10kHz）
 
-#define SPEED_CNT 80 // 速度环分频系数
+#define VEL_CAL_FREQ (FOC_ISR_FREQ / (float)VEL_CAL_CNT) // 速度计算频率 10kHz
+
+#define VELOCITY_CNT 80 // 速度环分频系数
 
 #define POSITION_CNT 100 // 位置环分频系数
+
+#define VEL_FILTER_TS (1.0f / VEL_CAL_FREQ) // 速度采样周期 Ts（s）
+
+#define VEL_FILTER_TAU 0.005f // 滤波时间常数 tau（5ms，截止频率约 31.8Hz）
+
+#define OPEN_LOOP_UQ 4000 // 开环控制Uq
 
 #define UQ_MAX 15000.0f // Uq 上限。满幅 32767 会让占空比顶到 99.9%，自举电容来不及充电
 

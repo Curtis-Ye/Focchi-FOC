@@ -7,7 +7,6 @@ PI_Controller vel_pi;
 
 volatile uint8_t current_mode = 0;  /* 当前运行模式 */
 volatile float g_elec_angle = 0.0f; /* 换算后的电角度，0 ~ 360 */
-volatile float delta_angle = 0.0f;  /* 窗口内累计角度差（度/VEL_DIV 周期），调试用 */
 volatile float pid_error = 0.0f;
 int16_t g_uq_out = 0;
 float test_velocity = 0; /* 调试速度 */
@@ -71,44 +70,6 @@ void position_control(float target_angle)
     g_uq_out = uq_from_float(pid_output * (float)uq_sign);
 }
 
-float get_velocity(void)
-{
-    static float vel_filt = 0.0f;
-    static uint8_t vel_inited = 0;
-    static uint32_t last = 0;
-    uint32_t now = DWT->CYCCNT;
-    float angle = g_current_angle; /* 单次快照，避免被 0 级 I2C1_EV 抢占导致两次读值不一致 */
-
-    if (!vel_inited)
-    {
-        vel_inited = 1;
-        g_last_angle = angle;
-        delta_angle = 0.0f;
-    }
-    else
-    {
-        float d = angle - g_last_angle;
-        if (d > 180.0f)
-            d -= 360.0f;
-        else if (d <= -180.0f)
-            d += 360.0f;
-
-        g_last_angle = angle;
-        delta_angle = d;
-        float dt = (float)(now - last) * (1.0f / 72000000.0f);
-
-        if (dt > 1e-6f)
-        {
-            float v_raw = d / dt; /* 度/s */
-            /* 采样周期 4 ms（250 Hz），时间常数 tau = 25 ms，截止频率约 6.4 Hz */
-            vel_filt = low_pass_filter(0.004f, 0.025f, v_raw);
-        }
-    }
-
-    last = now;
-    return vel_filt;
-}
-
 /* 速度环一般用PI控制，P用来控制响应速度，I用来消除稳态误差，
     D很少用，因为会放大编码器速度测量噪声。 */
 void velocity_control_init(void)
@@ -125,7 +86,7 @@ void velocity_control_init(void)
 
 void velocity_control(float target_velocity)
 {
-    vel_pi.current_value = get_velocity();
+    vel_pi.current_value = g_current_velocity;
     vel_pi.target_value = target_velocity;
     PI_control(&vel_pi);
     float pid_output = vel_pi.output;

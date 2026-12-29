@@ -112,8 +112,9 @@ int main(void)
 
   encoder_zeroing(); // 编码器校准
 
-  __HAL_TIM_CLEAR_IT(&htim1, TIM_IT_UPDATE); // 清楚定时器中断标志
-  HAL_TIM_Base_Start_IT(&htim1);             // 启动定时器中断
+  __HAL_TIM_CLEAR_IT(&htim1, TIM_IT_UPDATE);   // 清楚定时器中断标志
+  HAL_TIM_Base_Start_IT(&htim1);               // 启动定时器中断
+  __HAL_DMA_DISABLE_IT(&hdma_adc1, DMA_IT_TC); // 关闭DMA更新中断
   /* USER CODE END 2 */
 
   /* Infinite loop */
