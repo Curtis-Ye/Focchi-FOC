@@ -4,6 +4,7 @@
 
 PID_Controller pos_pid;
 PI_Controller vel_pi;
+PI_Controller current_pi;
 
 volatile uint8_t current_mode = 0;  /* 当前运行模式 */
 volatile float g_elec_angle = 0.0f; /* 换算后的电角度，0 ~ 360° */
@@ -100,4 +101,16 @@ void velocity_control(float target_velocity)
     float pid_output = vel_pi.output;
 
     g_uq_out = uq_from_float(pid_output * (float)uq_sign);
+}
+
+void current_control_init(void)
+{
+    PI_init(&current_pi,
+            /*Kp*/ 0.0f,
+            /*Ki*/ 0.0f,
+            /*Ts*/ 0.004f,
+            /*max_output*/ VEL_UQ_MAX,
+            /*min_output*/ -VEL_UQ_MAX,
+            /*max_integral*/ 12000.0f,
+            /*min_integral*/ -12000.0f);
 }

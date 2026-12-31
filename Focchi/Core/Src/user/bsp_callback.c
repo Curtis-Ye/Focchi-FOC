@@ -52,7 +52,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
                         g_elec_angle -= 360.0f;
                 while (g_elec_angle < 0.0f)
                         g_elec_angle += 360.0f;
-                FOC_control(g_elec_angle, g_uq_out); // FOC计算 20KHZ
+                foc_control(g_elec_angle, g_uq_out); // FOC计算 20KHZ
 #endif
 
 #ifdef OPENLOOP // 40KHz

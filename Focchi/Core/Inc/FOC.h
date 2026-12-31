@@ -4,6 +4,7 @@
 #include "stdint.h"
 #include "tim.h"
 #include "config.h"
+#include "foc_math.h"
 
 #define SIN_TAB_SIZE 1024
 #define SIN_TAB_SHIFT 6        // 16 - log2(1024)
@@ -58,19 +59,6 @@ typedef struct
     int32_t T2;
 } ActuationTime;
 
-typedef struct ElectricAngle
-{
-    int16_t U_alpha;
-    int16_t U_beta;
-} ElectricAngle;
-
-typedef struct ThreePhase
-{
-    int16_t Ua;
-    int16_t Ub;
-    int16_t Uc;
-} ThreePhase;
-
 typedef struct Duty
 {
     int32_t dutyA;
@@ -78,7 +66,7 @@ typedef struct Duty
     int32_t dutyC;
 } Duty;
 
-void FOC_control(float current_angle, int16_t Uq);
-void FOC_OpenLoop_Update(void);
+void foc_control(float current_angle, int16_t Uq);
+void foc_openloop_update(void);
 
 #endif

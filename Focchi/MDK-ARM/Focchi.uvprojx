@@ -186,7 +186,6 @@
             <RvdsVP>2</RvdsVP>
             <RvdsMve>0</RvdsMve>
             <RvdsCdeCp>0</RvdsCdeCp>
-            <nBranchProt>0</nBranchProt>
             <hadIRAM2>1</hadIRAM2>
             <hadIROM2>0</hadIROM2>
             <StupSel>8</StupSel>
@@ -810,14 +809,24 @@
               <FilePath>..\Core\Src\algorithm\filter.c</FilePath>
             </File>
             <File>
-              <FileName>FOC.c</FileName>
+              <FileName>foc_math.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Core\Src\algorithm\FOC.c</FilePath>
+              <FilePath>..\Core\Src\algorithm\foc_math.c</FilePath>
             </File>
             <File>
-              <FileName>PID.c</FileName>
+              <FileName>foc_math.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\Core\Inc\foc_math.h</FilePath>
+            </File>
+            <File>
+              <FileName>pid.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Core\Src\algorithm\PID.c</FilePath>
+              <FilePath>..\Core\Src\algorithm\pid.c</FilePath>
+            </File>
+            <File>
+              <FileName>foc.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\Src\algorithm\foc.c</FilePath>
             </File>
           </Files>
         </Group>
@@ -840,11 +849,6 @@
               <FilePath>..\Core\Src\user\key.c</FilePath>
             </File>
             <File>
-              <FileName>Vofa.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Core\Src\user\Vofa.c</FilePath>
-            </File>
-            <File>
               <FileName>config.h</FileName>
               <FileType>5</FileType>
               <FilePath>..\Core\Src\user\config.h</FilePath>
@@ -858,6 +862,21 @@
               <FileName>encoder.h</FileName>
               <FileType>5</FileType>
               <FilePath>..\Core\Inc\encoder.h</FilePath>
+            </File>
+            <File>
+              <FileName>sensor.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\Src\user\sensor.c</FilePath>
+            </File>
+            <File>
+              <FileName>sensor.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\Core\Inc\sensor.h</FilePath>
+            </File>
+            <File>
+              <FileName>vofa.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Core\Src\user\vofa.c</FilePath>
             </File>
           </Files>
         </Group>

@@ -49,7 +49,7 @@ void encoder_zeroing(void)
         HAL_Delay(1000);
 
         /* set that there is only a magnetic field on the straight axis. */
-        FOC_control(270, OPEN_LOOP_UQ);
+        foc_control(270, OPEN_LOOP_UQ);
         HAL_Delay(300);
         g_machine_angle_offset = 0;
 
@@ -57,6 +57,6 @@ void encoder_zeroing(void)
         g_machine_angle_offset = encoder_get_angle();
 
         /* zero the torque in all directions to release the motor */
-        FOC_control(0, 0);
+        foc_control(0, 0);
         HAL_Delay(300);
 }

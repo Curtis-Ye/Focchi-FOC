@@ -1,8 +1,8 @@
 #ifndef __CONTROL_H
 #define __CONTROL_H
 
-#include "FOC.h"
-#include "PID.h"
+#include "foc.h"
+#include "pid.h"
 #include "filter.h"
 #include "config.h"
 #include "encoder.h"
