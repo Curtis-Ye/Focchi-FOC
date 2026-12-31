@@ -1,7 +1,6 @@
 #ifndef __SENSOR__H
 #define __SENSOR__H
 
-#include "adc.h"
 #include "foc_math.h"
 
 #define I_BASE_A 37.5f // = (ADC_VREF/2)/SENSOR_SENS, Q15 满量程对应电流

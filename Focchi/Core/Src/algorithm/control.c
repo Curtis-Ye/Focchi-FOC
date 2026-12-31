@@ -1,19 +1,19 @@
 #include "control.h"
 
-#define Q15_TO_AMP (I_BASE_A / 32768.0f)
-
 /* ============================ 全局量 ============================ */
 
 PID_Controller pos_pid;
 PI_Controller vel_pi;
 PI_Controller id_pi;
 PI_Controller iq_pi;
+Three_phase_current i_abc;
 
 volatile uint8_t current_mode = 0;  /* 当前运行模式 */
 volatile float g_elec_angle = 0.0f; /* 换算后的电角度，0 ~ 360° */
 volatile float pid_error = 0.0f;
 int16_t g_uq_out = 0;
 int16_t g_ud_out = 0;
+volatile float test_position = 0.0f; /* 调试位置，单位：° */
 volatile float test_velocity = 0.0f; /* 调试速度，单位：RPM */
 volatile float test_iq = 0.0f;       /* 目标 q 轴电流，单位 A */
 
@@ -55,8 +55,8 @@ static int16_t uq_from_float(float uq)
 void position_control_init(void)
 {
     PID_init(&pos_pid,
-             /*Kp*/ 0.0f,
-             /*Ki*/ 0.0f,
+             /*Kp*/ 25.0f,
+             /*Ki*/ 80.0f,
              /*Kd*/ 0.0f,
              /*Ts*/ 0.005f,
              /*max_output*/ UQ_MAX,
@@ -67,6 +67,8 @@ void position_control_init(void)
 void m_position_control(float target_angle)
 {
     /* 位置环：误差先归一化，再交给 PID */
+    pos_pid.current_value = g_current_angle;
+    pos_pid.target_value = target_angle;
     pid_error = angle_error(target_angle, g_current_angle); // 其中g_current_angle变量由编码器读取，定义在编码器驱动文件内。
     pos_pid.current_error = pid_error;
 
@@ -81,8 +83,8 @@ void m_position_control(float target_angle)
 void velocity_control_init(void)
 {
     PI_init(&vel_pi,
-            /*Kp*/ 0.0f,
-            /*Ki*/ 0.0f,
+            /*Kp*/ 8.0f,
+            /*Ki*/ 10.0f,
             /*Ts*/ 0.004f,
             /*max_output*/ VEL_UQ_MAX,
             /*min_output*/ -VEL_UQ_MAX,

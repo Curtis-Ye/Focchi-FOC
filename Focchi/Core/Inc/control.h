@@ -8,6 +8,8 @@
 #include "encoder.h"
 #include "sensor.h"
 
+#define Q15_TO_AMP (I_BASE_A / 32768.0f)
+
 typedef enum
 {
    POSITION,
@@ -27,12 +29,15 @@ extern PID_Controller pos_pid;
 extern PI_Controller vel_pi;
 extern PI_Controller id_pi;
 extern PI_Controller iq_pi;
+extern Three_phase_current i_abc;
+
 extern volatile uint8_t current_mode;
 extern volatile float g_elec_angle; /* 电角度 0~360 */
 extern volatile float pid_error;    /* 归一化后的角度误差 */
 extern int16_t g_uq_out;            /* 送给 FOC 的 Uq */
 extern int16_t g_ud_out;
 extern volatile int8_t uq_sign; /* Uq 方向符号：1 / -1，调试器可实时改 */
+extern volatile float test_position;
 extern volatile float test_velocity;
 extern volatile float test_iq;
 

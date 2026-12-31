@@ -16,7 +16,7 @@ void HAL_ADCEx_InjectedConvCpltCallback(ADC_HandleTypeDef *hadc)
                         g_elec_angle += 360.0f;
 
                 /* 2. 采电流并变换到 dq（无论哪个模式都能实时监控 id/iq） */
-                Three_phase_current i_abc = get_three_phase_current();
+                i_abc = get_three_phase_current();
                 current_dq = get_dq_current(&i_abc, angle_reverse(g_elec_angle));
 
                 /* 3. 模式切换清零 */
@@ -47,7 +47,7 @@ void HAL_ADCEx_InjectedConvCpltCallback(ADC_HandleTypeDef *hadc)
                         if (++position_cal_time >= POSITION_CNT)
                         {
                                 position_cal_time = 0;
-                                m_position_control(10.0f); // 200 Hz
+                                m_position_control(test_position); // 200 Hz
                         }
                         g_ud_out = 0;
                 }
@@ -70,7 +70,7 @@ void HAL_ADCEx_InjectedConvCpltCallback(ADC_HandleTypeDef *hadc)
                 foc_control(g_elec_angle, g_uq_out, g_ud_out);
 #endif
 
-#ifdef OPENLOOP // 40KHz
+#ifdef OPENLOOP // 10KHz
                 foc_openloop_update();
 #endif
         }

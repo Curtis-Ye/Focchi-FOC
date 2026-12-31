@@ -1,4 +1,5 @@
 #include "sensor.h"
+#include "adc.h"
 
 /* ADC的采样范围0~4095，Q15范围：-32768~32768
    整体流程：ia/ib → clarke → park(角度) → id/iq → PI → Ud/Uq → 现有的 park_inverse/SVPWM
