@@ -358,12 +358,12 @@ static void SVPWM_generate_pwm(M_SVPWM *pv)
 
 #endif
 // FOC控制
-void foc_control(float current_angle, int16_t Uq)
+void foc_control(float current_angle, int16_t Uq, int16_t Ud)
 {
     uint16_t Angle = angle_reverse(current_angle); // 角度转化Q15对应值，电角度
 
     ParkInv pi;
-    pi = park_inverse(Angle, Uq, 0);
+    pi = park_inverse(Angle, Uq, Ud);
 
 #ifdef SPWM
 
@@ -403,5 +403,5 @@ void foc_openloop_update(void)
         open_loop_elec_angle -= 360.0f;
 
     // 调用 FOC 函数
-    foc_control(open_loop_elec_angle, OPEN_LOOP_UQ);
+    foc_control(open_loop_elec_angle, OPEN_LOOP_UQ, 0);
 }

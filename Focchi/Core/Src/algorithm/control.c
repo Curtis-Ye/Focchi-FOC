@@ -1,16 +1,21 @@
 #include "control.h"
 
+#define Q15_TO_AMP (I_BASE_A / 32768.0f)
+
 /* ============================ 全局量 ============================ */
 
 PID_Controller pos_pid;
 PI_Controller vel_pi;
-PI_Controller current_pi;
+PI_Controller id_pi;
+PI_Controller iq_pi;
 
 volatile uint8_t current_mode = 0;  /* 当前运行模式 */
 volatile float g_elec_angle = 0.0f; /* 换算后的电角度，0 ~ 360° */
 volatile float pid_error = 0.0f;
 int16_t g_uq_out = 0;
-volatile float test_velocity = 0; /* 调试速度，单位：RPM */
+int16_t g_ud_out = 0;
+volatile float test_velocity = 0.0f; /* 调试速度，单位：RPM */
+volatile float test_iq = 0.0f;       /* 目标 q 轴电流，单位 A */
 
 /* Uq 输出方向符号：1 或 -1，调试器可实时改。 */
 volatile int8_t uq_sign = 1;
@@ -59,7 +64,7 @@ void position_control_init(void)
              /*integral_limit*/ 1000.0f);
 }
 
-void position_control(float target_angle)
+void m_position_control(float target_angle)
 {
     /* 位置环：误差先归一化，再交给 PID */
     pid_error = angle_error(target_angle, g_current_angle); // 其中g_current_angle变量由编码器读取，定义在编码器驱动文件内。
@@ -85,7 +90,7 @@ void velocity_control_init(void)
             /*min_integral*/ -12000.0f);
 }
 
-void velocity_control(float target_velocity)
+void m_velocity_control(float target_velocity)
 {
     const float ramp_step = 2.0f; /* 每 4ms 最多变 2 RPM（加速度 500 RPM/s），可按需改 */
 
@@ -105,12 +110,35 @@ void velocity_control(float target_velocity)
 
 void current_control_init(void)
 {
-    PI_init(&current_pi,
+    PI_init(&id_pi,
             /*Kp*/ 0.0f,
             /*Ki*/ 0.0f,
-            /*Ts*/ 0.004f,
-            /*max_output*/ VEL_UQ_MAX,
-            /*min_output*/ -VEL_UQ_MAX,
-            /*max_integral*/ 12000.0f,
-            /*min_integral*/ -12000.0f);
+            /*Ts*/ 0.0001f,
+            /*max_output*/ CUR_UQ_MAX,
+            /*min_output*/ -CUR_UQ_MAX,
+            /*max_integral*/ 3000.0f,
+            /*min_integral*/ -3000.0f);
+    PI_init(&iq_pi,
+            /*Kp*/ 0.0f,
+            /*Ki*/ 0.0f,
+            /*Ts*/ 0.0001f,
+            /*max_output*/ CUR_UQ_MAX,
+            /*min_output*/ -CUR_UQ_MAX,
+            /*max_integral*/ 3000.0f,
+            /*min_integral*/ -3000.0f);
+}
+
+void m_current_control(float target_iq)
+{
+    id_pi.target_value = 0.0f;
+    id_pi.current_value = (float)current_dq.id * Q15_TO_AMP;
+
+    iq_pi.target_value = target_iq;
+    iq_pi.current_value = (float)current_dq.iq * Q15_TO_AMP;
+
+    PI_control(&id_pi);
+    PI_control(&iq_pi);
+
+    g_ud_out = uq_from_float(id_pi.output);
+    g_uq_out = uq_from_float(iq_pi.output * (float)uq_sign);
 }

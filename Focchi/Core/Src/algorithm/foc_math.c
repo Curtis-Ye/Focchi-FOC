@@ -1081,7 +1081,7 @@ ClarkeTrans clarke_trans(int16_t a, int16_t b)
 {
     ClarkeTrans ct = {0};
     ct.i_alpha = a;
-    ct.i_beta = (int16_t)((int32_t)INV_SQRT3_Q15 * (a + 2 * b));
+    ct.i_beta = sat_q15(((int32_t)INV_SQRT3_Q15 * ((int32_t)a + 2 * (int32_t)b)) >> 15);
     return ct;
 }
 
